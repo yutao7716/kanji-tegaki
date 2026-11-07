@@ -4,6 +4,8 @@
 
 **▶ ブラウザで使う：https://yutao7716.github.io/kanji-tegaki/**
 
+**▶ ひらがなの よみで さがす版：https://yutao7716.github.io/kanji-tegaki/yomi/**
+
 iPad・スマホ・パソコンのブラウザで、インストールせずに使えます。iPad や iPhone では Safari の共有メニューから「ホーム画面に追加」を選ぶと、アプリのように使えます。一度ひらいたあとはオフラインでも動きます。
 
 ## できること
@@ -24,6 +26,7 @@ iPad・スマホ・パソコンのブラウザで、インストールせずに�
 | 場所 | 内容 |
 |---|---|
 | `index.html` `app.js` `style.css` `sw.js` | Web版（GitHub Pages でそのまま公開） |
+| `yomi/` | よみ（ひらがな）で さがす版（Web版。`data/` を共通で使う） |
 | `data/` | 辞書・書き順・熟語データ（Web版用） |
 | `ios/` | iPad版（Swift / SwiftUI の Xcode プロジェクト） |
 
