@@ -51,24 +51,24 @@ const Review = {
     $('#menuDot').hidden = !n;
   },
   dueLabel(due) {
-    if (due <= this.day()) return 'きょう';
-    if (due === this.day(1)) return 'あした';
+    if (due <= this.day()) return '今日《きょう》';
+    if (due === this.day(1)) return '明日《あした》';
     const n = Math.round((new Date(due + 'T00:00:00') - new Date(this.day() + 'T00:00:00')) / 86400000);
-    return `${n}日ご`;
+    return `${n}日後《にちご》`;
   },
   render() {
     const due = this.due(), later = this.all().filter((r) => r.due > this.day()).sort((a, b) => (a.due < b.due ? -1 : 1));
     const tile = (r) => `<button class="rv" data-k="${esc(r.k)}" aria-label="${esc(r.k)}を れんしゅうする"><span class="k">${esc(r.k)}</span><span class="rd">${this.dueLabel(r.due)}</span><span class="rs" aria-label="${r.step}かい できた">${'●'.repeat(r.step)}${'○'.repeat(this.STEPS.length - r.step)}</span></button>`;
     if (!due.length && !later.length) {
-      $('#reviewBody').innerHTML = '<p class="nothing-text">にがてな 字は ないよ。<br>かきとりテストで できなかった 字が、ここに あつまるよ。</p>';
+      $('#reviewBody').innerHTML = '<p class="nothing-text">苦手《にがて》な字《じ》はないよ。<br>書《か》き取《と》りテストでできなかった字《じ》が、ここに集《あつ》まるよ。</p>';
       return;
     }
     $('#reviewBody').innerHTML = `
-      ${due.length ? `<p class="prompt">きょうは ${due.length}じ やってみよう</p><div class="btn-row"><button class="big blue" id="reviewStart">${Math.min(5, due.length)}もん スタート！</button></div>`
-    : '<p class="prompt">きょうの ぶんは おわったよ！</p>'}
-      ${due.length ? `<h3 class="rv-title">きょう やる 字</h3><div class="rgrid">${due.map(tile).join('')}</div>` : ''}
-      ${later.length ? `<h3 class="rv-title">つぎに 出てくる 字</h3><div class="rgrid">${later.map(tile).join('')}</div>` : ''}
-      <p class="sub">字を おすと、なぞって れんしゅう できるよ。日を あけて 3かい できたら そつぎょう！</p>`;
+      ${due.length ? `<p class="prompt">今日《きょう》は${due.length}字《じ》やってみよう</p><div class="btn-row"><button class="big blue" id="reviewStart">${Math.min(5, due.length)}問《もん》スタート！</button></div>`
+    : '<p class="prompt">今日《きょう》の分《ぶん》は終《お》わったよ！</p>'}
+      ${due.length ? `<h3 class="rv-title">今日《きょう》やる字《じ》</h3><div class="rgrid">${due.map(tile).join('')}</div>` : ''}
+      ${later.length ? `<h3 class="rv-title">次《つぎ》に出《で》てくる字《じ》</h3><div class="rgrid">${later.map(tile).join('')}</div>` : ''}
+      <p class="sub">字《じ》を押《お》すと、なぞって練習《れんしゅう》できるよ。日《ひ》をあけて3回《かい》できたら卒業《そつぎょう》！</p>`;
   },
   start() {
     const qs = this.due().slice(0, 5).map((r) => S.dict[r.k]);
@@ -77,7 +77,7 @@ const Review = {
 };
 
 /* ---------------- まちがい ほうこく ---------------- */
-const REPORT_KINDS = [['yomi', 'よみ'], ['imi', 'いみ・せつめい'], ['kotoba', 'つかいかた・ことば'], ['jun', 'かきじゅん'], ['recog', '書いた 字と ちがう 字が 出る'], ['other', 'そのほか']];
+const REPORT_KINDS = [['yomi', '読《よ》み'], ['imi', '意味《いみ》・説明《せつめい》'], ['kotoba', '使《つか》い方《かた》・言葉《ことば》'], ['jun', '書《か》き順《じゅん》'], ['recog', '書《か》いた字《じ》と違《ちが》う字《じ》が出《で》る'], ['other', 'その他《た》']];
 const R = { kanji: null, kind: '', answer: 0 };
 const padStrokes = () => (typeof mainPad !== 'undefined' && mainPad ? mainPad.strokes : []);
 
@@ -85,7 +85,7 @@ function openReport(k) {
   R.kanji = k; R.kind = '';
   const a = 12 + Math.floor(Math.random() * 7), b = 6 + Math.floor(Math.random() * 4);
   R.answer = a * b;
-  $('#reportTarget').textContent = `「${k}」の カード`;
+  $('#reportTarget').textContent = `「${k}」のカード`;
   $('#reportKinds').innerHTML = REPORT_KINDS.filter(([id]) => id !== 'recog' || padStrokes().length)
     .map(([id, name]) => `<button class="kind" data-kind="${id}" aria-pressed="false">${name}</button>`).join('');
   $('#reportMemo').value = '';
@@ -116,10 +116,10 @@ function updateReport() {
 }
 async function copyReport() {
   const text = reportText();
-  try { await navigator.clipboard.writeText(text); $('#reportDone').textContent = 'コピーしました。メールなどに はりつけて おくってください。'; } catch {
+  try { await navigator.clipboard.writeText(text); $('#reportDone').textContent = 'コピーしました。メールなどに貼《は》り付《つ》けて送《おく》ってください。'; } catch {
     const r = document.createRange(); r.selectNodeContents($('#reportPreview'));
     const s = getSelection(); s.removeAllRanges(); s.addRange(r);
-    $('#reportDone').textContent = '上の 文を えらんだので、コピーしてください。';
+    $('#reportDone').textContent = '上《うえ》の文《ぶん》を選《えら》んだので、コピーしてください。';
   }
 }
 
@@ -127,13 +127,13 @@ async function copyReport() {
 function setupCommon() {
   document.body.insertAdjacentHTML('beforeend', `
 <dialog id="dlgReview" class="sheet">
-  <div class="sheet-head"><h2>にがてな 字の ふくしゅう</h2><button class="close" data-close>とじる</button></div>
+  <div class="sheet-head"><h2>苦手《にがて》な字《じ》の復習《ふくしゅう》</h2><button class="close" data-close>閉《と》じる</button></div>
   <div id="reviewBody"></div>
 </dialog>
 <dialog id="dlgReport" class="sheet">
-  <div class="sheet-head"><h2>まちがいを しらせる</h2><button class="close" data-close>とじる</button></div>
+  <div class="sheet-head"><h2>間違《まちが》いを知《し》らせる</h2><button class="close" data-close>閉《と》じる</button></div>
   <p class="sub" id="reportTarget"></p>
-  <p class="rp-q">どこが おかしい？</p>
+  <p class="rp-q">どこがおかしい？</p>
   <div class="kinds" id="reportKinds"></div>
   <textarea id="reportMemo" rows="3" maxlength="300" aria-label="ないよう"></textarea>
   <div id="gate" hidden>
@@ -153,7 +153,7 @@ function setupCommon() {
     <p class="sub center" id="reportDone" role="status"></p>
   </div>
 </dialog>`);
-  $('#menu [data-open="test"]').insertAdjacentHTML('afterend', '<button data-open="review">🔁 にがてな 字の ふくしゅう <span class="n-badge" id="reviewBadge" hidden></span></button>');
+  $('#menu [data-open="test"]').insertAdjacentHTML('afterend', '<button data-open="review">🔁 苦手《にがて》な字《じ》の復習《ふくしゅう》 <span class="n-badge" id="reviewBadge" hidden></span></button>');
   $('#menuBtn').insertAdjacentHTML('beforeend', '<span class="menu-dot" id="menuDot" hidden></span>');
   $('#menu').addEventListener('click', (ev) => { if (ev.target.closest('[data-open="review"]')) { Review.render(); openDialog('#dlgReview'); } });
   $('#reviewBody').onclick = (ev) => {

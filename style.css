@@ -406,3 +406,15 @@ ruby rt { font-size: 0.5em; font-weight: 600; color: var(--sub); }
   .titlebar h1 { font-size: 1.05rem; min-width: 0; white-space: nowrap; }
   .who-chip { flex: 0 1 auto; min-width: 0; max-width: 6em; padding: 4px 8px; font-size: 0.85rem; }
 }
+
+/* ふりがな */
+ruby rt { font-size: 0.55em; font-weight: 700; line-height: 1.1; letter-spacing: 0; user-select: none; -webkit-user-select: none; }
+
+/* 画面の つりあい：手書きマスと 案内は まんなかに */
+.welcome { font-size: 1.15rem; line-height: 2.1; padding: 16px 22px; }
+.welcome p { margin: 4px 0; }
+@media (min-width: 601px) and (min-aspect-ratio: 1/1) {
+  .pad-wrap { align-items: center; }
+  .right > #card:has(> .welcome:only-child), .right > #results:has(> .welcome:only-child) { margin-top: auto; margin-bottom: auto; }
+}
+button:has(ruby), a.pill:has(ruby) { line-height: 1.7; }

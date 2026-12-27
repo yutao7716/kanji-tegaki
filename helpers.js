@@ -110,19 +110,19 @@ async function loadStrokes(url) {
     w && w();
   } catch (err) {
     console.error(err);
-    toast('かきじゅんの データを よみこめませんでした。', { label: 'もういちど', run: () => loadStrokes(url) });
+    toast('書《か》き順《じゅん》のデータを読《よ》み込《こ》めませんでした。', { label: 'もう一度《いちど》', run: () => loadStrokes(url) });
   }
 }
 // 書き順データが いる そうさ。まだなら、そろってから 1回だけ うごかす
 function withStrokes(run) {
   if (Strokes.ready) { run(); return; }
   Strokes.waiting = run;
-  toast('じゅんびちゅう… すこし まってね');
+  toast('準備中《じゅんびちゅう》… 少《すこ》し待《ま》ってね');
 }
 function showLoadError(err) {
   console.error(err);
   const l = document.querySelector('#loading');
-  l.innerHTML = '<div><p>データを よみこめませんでした。</p><button class="big blue">もういちど</button></div>';
+  l.innerHTML = '<div><p>データを読《よ》み込《こ》めませんでした。</p><button class="big blue">もう一度《いちど》</button></div>';
   l.querySelector('button').onclick = () => location.reload();
 }
 
@@ -133,7 +133,7 @@ const Hand = {
   apply(on = this.left) {
     document.body.classList.toggle('lefty', on);
     const b = document.querySelector('#handBtn');
-    b.textContent = on ? '🤚 みぎききに する' : '🤚 ひだりききに する';
+    b.textContent = on ? '🤚 右利《みぎき》きにする' : '🤚 左利《ひだりき》きにする';
   },
 };
 function setupHelpers() {

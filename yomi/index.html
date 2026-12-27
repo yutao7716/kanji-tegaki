@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="loading" class="loading">よみこみちゅう…</div>
+<div id="loading" class="loading">読《よ》み込《こ》み中《ちゅう》…</div>
 
 <main class="app" id="app" hidden>
   <!-- 左：ひらがな入力 -->
@@ -23,14 +23,14 @@
       <button class="menu-btn" id="menuBtn" aria-label="メニュー" aria-haspopup="true">
         <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
       </button>
-      <h1>かんじ よみ じしょ</h1>
+      <h1>漢字《かんじ》 読《よ》み 辞書《じしょ》</h1>
       <div class="menu" id="menu" hidden>
-        <a class="menu-link" href="../">✍️ てがきで さがす</a>
-        <a class="menu-link" href="../drill/">📝 テストたいさく</a>
-        <button data-open="search">📚 がくねんべつ いちらん</button>
-        <button data-open="history">🕘 りれき・おきにいり</button>
-        <button data-open="test">📝 かきとり テスト</button>
-        <button id="handBtn">🤚 ひだりききに する</button>
+        <a class="menu-link" href="../">✍️ 手書《てが》きで探《さが》す</a>
+        <a class="menu-link" href="../drill/">📝 テスト対策《たいさく》</a>
+        <button data-open="search">📚 学年別《がくねんべつ》一覧《いちらん》</button>
+        <button data-open="history">🕘 履歴《りれき》・お気《き》に入《い》り</button>
+        <button data-open="test">📝 書《か》き取《と》りテスト</button>
+        <button id="handBtn">🤚 左利《ひだりき》きにする</button>
         <button data-open="about">ℹ️ このアプリについて</button>
       </div>
     </header>
@@ -41,7 +41,7 @@
 
     <div class="tabs mode-tabs" id="modeTabs" role="group" aria-label="入れかた">
       <button class="tab active" data-mode="keys">⌨️ キーボード</button>
-      <button class="tab" data-mode="hand">✍️ てがき</button>
+      <button class="tab" data-mode="hand">✍️ 手書《てが》き</button>
       <button class="tab" data-mode="multi" aria-haspopup="dialog">✏️ まとめて</button>
     </div>
 
@@ -58,8 +58,8 @@
         <h2 class="small-title" id="hwTitle" hidden>これかな？</h2>
         <div class="hw-cands" id="hwCands"></div>
         <div class="hw-tools">
-          <button class="pill orange" id="hwClear" disabled>🧽 マスを けす</button>
-          <button class="pill green" id="hwUndo" disabled>↩︎ 1かく もどす</button>
+          <button class="pill orange" id="hwClear" disabled>🧽 マスを消《け》す</button>
+          <button class="pill green" id="hwUndo" disabled>↩︎ 1画《かく》戻《もど》す</button>
         </div>
       </div>
       <div class="hw-mods" id="hwMods">
@@ -71,11 +71,11 @@
     </div>
 
     <div class="btn-row">
-      <button class="big orange" id="clearBtn" disabled>🧽 けす</button>
-      <button class="big green" id="undoBtn" disabled>↩︎ 1もじ もどす</button>
-      <button class="big blue" id="searchBtn">🔍 しらべる</button>
+      <button class="big orange" id="clearBtn" disabled>🧽 消《け》す</button>
+      <button class="big green" id="undoBtn" disabled>↩︎ 1文字《もじ》戻《もど》す</button>
+      <button class="big blue" id="searchBtn">🔍 調《しら》べる</button>
     </div>
-    <p class="message" id="message" role="status">よみを ひらがなで 入れてね</p>
+    <p class="message" id="message" role="status">読《よ》みをひらがなで入《い》れてね</p>
   </section>
 
   <!-- 右：結果 -->
@@ -83,10 +83,10 @@
     <div class="result-head" id="resultHead" hidden>
       <h2 class="small-title" id="resultTitle"></h2>
       <div class="tabs" id="resultTabs">
-        <button class="tab active" data-view="kanji">かんじ <span class="n">0</span></button>
-        <button class="tab" data-view="word">ことば <span class="n">0</span></button>
+        <button class="tab active" data-view="kanji">漢字《かんじ》 <span class="n">0</span></button>
+        <button class="tab" data-view="word">言葉《ことば》 <span class="n">0</span></button>
       </div>
-      <div class="filter-row"><span class="sub">ならった がくねん</span><div class="tabs mini" id="gradeFilter"></div></div>
+      <div class="filter-row"><span class="sub">習《なら》った学年《がくねん》</span><div class="tabs mini" id="gradeFilter"></div></div>
     </div>
     <div class="results" id="results"></div>
     <div id="wordPanel"></div>
@@ -96,29 +96,29 @@
 
 <!-- ダイアログ -->
 <dialog id="dlgSearch" class="sheet">
-  <div class="sheet-head"><h2>がくねんべつ いちらん</h2><button class="close" data-close>とじる</button></div>
+  <div class="sheet-head"><h2>学年別《がくねんべつ》一覧《いちらん》</h2><button class="close" data-close>閉《と》じる</button></div>
   <div class="tabs" id="gradeTabs"></div>
   <p class="sub" id="searchInfo"></p>
   <div class="kgrid" id="searchGrid"></div>
 </dialog>
 
 <dialog id="dlgHistory" class="sheet">
-  <div class="sheet-head"><h2>りれき・おきにいり</h2><button class="close" data-close>とじる</button></div>
+  <div class="sheet-head"><h2>履歴《りれき》・お気《き》に入《い》り</h2><button class="close" data-close>閉《と》じる</button></div>
   <div class="tabs" id="historyTabs">
-    <button class="tab active" data-tab="history">りれき</button>
-    <button class="tab" data-tab="favorites">おきにいり ★</button>
+    <button class="tab active" data-tab="history">履歴《りれき》</button>
+    <button class="tab" data-tab="favorites">お気《き》に入《い》り ★</button>
   </div>
   <div class="kgrid" id="historyGrid"></div>
-  <button class="link-danger" id="clearHistory">りれきを けす</button>
+  <button class="link-danger" id="clearHistory">履歴《りれき》を消《け》す</button>
 </dialog>
 
 <dialog id="dlgOrder" class="sheet wide">
-  <div class="sheet-head"><h2 id="orderTitle"></h2><button class="close" data-close>とじる</button></div>
+  <div class="sheet-head"><h2 id="orderTitle"></h2><button class="close" data-close>閉《と》じる</button></div>
   <p class="sub" id="orderCount"></p>
   <div class="order-box"><svg id="orderSvg" viewBox="0 0 1 1"></svg></div>
   <div class="btn-row">
-    <button class="big orange" id="orderReplay">⟲ もういちど</button>
-    <button class="big blue" id="orderStep">⏭ 1かくずつ</button>
+    <button class="big orange" id="orderReplay">⟲ もう一度《いちど》</button>
+    <button class="big blue" id="orderStep">⏭ 1画《かく》ずつ</button>
     <label class="slow"><input type="checkbox" id="orderSlow"> ゆっくり</label>
   </div>
 </dialog>
@@ -128,9 +128,9 @@
     <h2 id="practiceTitle"></h2>
     <div class="tabs inline" id="practiceTabs">
       <button class="tab active" data-mode="trace">なぞる</button>
-      <button class="tab" data-mode="test">見ないで</button>
+      <button class="tab" data-mode="test">見《み》ないで</button>
     </div>
-    <button class="close" data-close>とじる</button>
+    <button class="close" data-close>閉《と》じる</button>
   </div>
   <p class="prompt" id="practicePrompt" hidden></p>
   <p class="feedback" id="practiceFeedback" role="status">&nbsp;</p>
@@ -144,41 +144,42 @@
   </div>
   <p class="sub center" id="practiceCount"></p>
   <div class="btn-row">
-    <button class="big orange" id="practiceRestart">⟲ さいしょから</button>
+    <button class="big orange" id="practiceRestart">⟲ 最初《さいしょ》から</button>
     <button class="big yellow" id="practiceHint">💡 ヒント</button>
-    <button class="big blue" id="practiceNext" hidden>つぎへ →</button>
+    <button class="big blue" id="practiceNext" hidden>次《つぎ》へ →</button>
   </div>
 </dialog>
 
 <dialog id="dlgTest" class="sheet">
-  <div class="sheet-head"><h2>かきとり テスト</h2><button class="close" data-close>とじる</button></div>
+  <div class="sheet-head"><h2>書《か》き取《と》りテスト</h2><button class="close" data-close>閉《と》じる</button></div>
   <div id="testBody"></div>
 </dialog>
 
 <dialog id="dlgIdiom" class="sheet small">
-  <div class="sheet-head"><h2 id="idiomText"></h2><button class="close" data-close>とじる</button></div>
+  <div class="sheet-head"><h2 id="idiomText"></h2><button class="close" data-close>閉《と》じる</button></div>
   <p class="sub" id="idiomReading"></p>
   <p class="idiom-meaning" id="idiomMeaning"></p>
-  <button class="pill blue" id="idiomSpeak">🔊 よみあげ</button>
+  <button class="pill blue" id="idiomSpeak">🔊 読《よ》み上《あ》げ</button>
 </dialog>
 
 <dialog id="dlgAbout" class="sheet">
-  <div class="sheet-head"><h2>このアプリについて</h2><button class="close" data-close>とじる</button></div>
+  <div class="sheet-head"><h2>このアプリについて</h2><button class="close" data-close>閉《と》じる</button></div>
   <div class="about">
-    <p>ひらがなで「よみ」を 入れると、その よみの かんじや ことばが わかる 小学生むけの かんじじしょ です。「てがき」に すると、ひらがなを 手で 書いて 入れられます。「ならった がくねん」を えらぶと、その 学年までの かんじだけ でてきます。手書きで しらべる「かんじ てがき じしょ」の なかまの アプリです。小学校で ならう 1,026字（2020年度からの 学年別漢字配当表）と、中学・高校で ならう 1,110字、あわせて じょうよう漢字 2,136字に たいおう しています。いみの せつめいは「かんたん」と「ふつう」を きりかえられます。</p>
-    <p>かいた じや りれきは この きかいの 中だけに ほぞんされ、かってに おくられる ことは ありません。「まちがいを しらせる」で おうちの人が おくる ときだけ、画面に 出ている 文が おくられます。</p>
+    <p>ひらがなで「読《よ》み」を入《い》れると、その読《よ》みの漢字《かんじ》や言葉《ことば》がわかる、小学生向《しょうがくせいむ》けの漢字辞書《かんじじしょ》です。「手書《てが》き」にすると、ひらがなを手《て》で書《か》いて入《い》れられます。「習《なら》った学年《がくねん》」を選《えら》ぶと、その学年《がくねん》までの漢字《かんじ》だけ出《で》てきます。手書《てが》きで調《しら》べる「漢字《かんじ》手書《てが》き辞書《じしょ》」の仲間《なかま》のアプリです。小学校《しょうがっこう》で習《なら》う1,026字《じ》（2020年度《ねんど》からの学年別漢字配当表《がくねんべつかんじはいとうひょう》）と、中学《ちゅうがく》・高校《こうこう》で習《なら》う1,110字《じ》、合《あ》わせて常用漢字《じょうようかんじ》2,136字《じ》に対応《たいおう》しています。意味《いみ》の説明《せつめい》は「簡単《かんたん》」と「普通《ふつう》」を切《き》り替《か》えられます。</p>
+    <p>書《か》いた字《じ》や履歴《りれき》は、この機械《きかい》の中《なか》だけに保存《ほぞん》され、勝手《かって》に送《おく》られることはありません。「間違《まちが》いを知《し》らせる」でおうちの人《ひと》が送《おく》るときだけ、画面《がめん》に出《で》ている文《ぶん》が送《おく》られます。</p>
     <p class="sub">バージョン：よみ版 0.4（2026-12-27）</p>
-    <h3>データの しゅってん</h3>
+    <h3>データの出典《しゅってん》</h3>
     <ul>
-      <li>かきじゅん データ：<a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a>（© Ulrich Apel, CC BY-SA 3.0）をもとに作成</li>
-      <li>よみの しょうごう：KANJIDIC2（© EDRDG, CC BY-SA 4.0）</li>
-      <li>とくべつな よみ：常用漢字表の 付表 など</li>
-      <li>ことば：<a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" target="_blank" rel="noopener">JMdict</a>（© EDRDG, CC BY-SA 4.0）から よく使う語を えらんだもの</li>
-      <li>いみ・れいぶん・四字じゅくご・ことわざ の せつめいは したがきです。まちがいを みつけたら おしえてください。</li>
+      <li>書《か》き順《じゅん》データ：<a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a>（© Ulrich Apel, CC BY-SA 3.0）をもとに作成《さくせい》</li>
+      <li>読《よ》みの照合《しょうごう》：KANJIDIC2（© EDRDG, CC BY-SA 4.0）</li>
+      <li>特別《とくべつ》な読《よ》み：常用漢字表《じょうようかんじひょう》の付表《ふひょう》など</li>
+      <li>言葉《ことば》：<a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" target="_blank" rel="noopener">JMdict</a>（© EDRDG, CC BY-SA 4.0）からよく使《つか》う語《ご》を選《えら》んだもの</li>
+      <li>意味《いみ》・例文《れいぶん》・四字熟語《よじじゅくご》・ことわざの説明《せつめい》は下書《したが》きです。間違《まちが》いを見《み》つけたら教《おし》えてください。</li>
     </ul>
   </div>
 </dialog>
 
+<script src="../ruby.js"></script>
 <script src="../profiles.js"></script>
 <script src="../handwriting.js"></script>
 <script src="../helpers.js"></script>

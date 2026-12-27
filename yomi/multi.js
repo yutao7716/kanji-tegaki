@@ -50,7 +50,7 @@ function renderMulti() {
     c.label.hidden = !ch;
   });
   const text = multiText();
-  $('#multiText').textContent = text || 'ひだりの マスから じゅんに かいてね';
+  $('#multiText').textContent = text || '左《ひだり》のマスから順《じゅん》に書《か》いてね';
   $('#multiText').classList.toggle('empty', !text);
   const c = multi.cells[multi.sel];
   $('#multiCands').innerHTML = c.cands.map((k) => `<button class="cand kana${k === c.base && c.mod === null ? ' first' : ''}" data-kana="${k}">${k}</button>`).join('');
@@ -88,20 +88,20 @@ function openMulti() {
 
 function setupMulti() {
   document.body.insertAdjacentHTML('beforeend', `<dialog id="dlgMulti" class="multi">
-    <div class="multi-head"><h2>まとめて 書く</h2><p id="multiText" class="multi-text" role="status"></p><button class="close" data-close>とじる</button></div>
+    <div class="multi-head"><h2>まとめて書《か》く</h2><p id="multiText" class="multi-text" role="status"></p><button class="close" data-close>閉《と》じる</button></div>
     <div class="multi-tools">
       <div class="multi-cands" id="multiCands" aria-label="えらんだ マスの こうほ"></div>
       <div class="multi-mods" id="multiMods">
         <button class="key mod" data-mod="daku" aria-label="゛てん">゛</button>
         <button class="key mod" data-mod="handaku" aria-label="゜まる">゜</button>
         <button class="key mod" data-mod="small" aria-label="ちいさく">小</button>
-        <button class="pill orange" data-mod="clear">このマスを けす</button>
+        <button class="pill orange" data-mod="clear">このマスを消《け》す</button>
       </div>
     </div>
     <div class="multi-grid-box" id="multiGridBox"><div class="multi-grid" id="multiGrid"></div></div>
     <div class="btn-row">
-      <button class="big orange" id="multiAll">🧽 ぜんぶ けす</button>
-      <button class="big blue" id="multiGo">🔍 しらべる</button>
+      <button class="big orange" id="multiAll">🧽 全部《ぜんぶ》消《け》す</button>
+      <button class="big blue" id="multiGo">🔍 調《しら》べる</button>
     </div>
   </dialog>`);
 

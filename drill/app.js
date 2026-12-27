@@ -134,13 +134,13 @@ function show(id) {
 }
 
 const MODE_INFO = {
-  yomi: 'ローマ字で 打つ テスト。8わりで 合かく。2かい まちがえると 指の 案内が 出るよ',
-  kaki: '漢字を 書く テスト。10もん・合かく8もん',
-  mix: 'よみ9もん（ローマ字）と かき9もん。合かく15もん',
+  yomi: 'ローマ字《じ》で打《う》つテスト。8割《わり》で合格《ごうかく》。2回《かい》間違《まちが》えると指《ゆび》の案内《あんない》が出《で》るよ',
+  kaki: '漢字《かんじ》を書《か》くテスト。10問《もん》・合格《ごうかく》8問《もん》',
+  mix: '読《よ》み9問《もん》（ローマ字《じ》）と書《か》き9問《もん》。合格《ごうかく》15問《もん》',
 };
 function renderMenu() {
-  $('#grades').innerHTML = [1, 2, 3, 4, 5, 6].map((g) => `<button data-grade="${g}" aria-pressed="${g === Q.grade}">${g}年</button>`).join('');
-  const sets = [...gradeSets().map((s) => ({ id: s.id, label: s.kanji })), { id: `all${Q.grade}`, label: `${Q.grade}年 ぜんぶから` }];
+  $('#grades').innerHTML = [1, 2, 3, 4, 5, 6].map((g) => `<button data-grade="${g}" aria-pressed="${g === Q.grade}">${g}年《ねん》</button>`).join('');
+  const sets = [...gradeSets().map((s) => ({ id: s.id, label: s.kanji })), { id: `all${Q.grade}`, label: `${Q.grade}年《ねん》全部《ぜんぶ》から` }];
   // 学年を かえた ときは、その 学年の はじめの 組
   if (!sets.some((s) => s.id === Q.setId)) Q.setId = sets[0].id;
   $('#sets').innerHTML = sets.map((s) => `<button data-set="${s.id}" aria-pressed="${s.id === Q.setId}">${s.label}</button>`).join('');
@@ -153,13 +153,13 @@ function renderMenu() {
   const info = [];
   const count = Q.type === 'yomi' ? yomiPool().length : 1;
   if (Q.type === 'yomi') {
-    info.push(Q.src === 'miss' ? (count ? `${Q.grade}年の まちがえた 問題：${count}もん` : `${Q.grade}年の まちがえた 問題は まだ ないよ`)
-      : count ? `この はんいの よみ問題：${count}もん` : 'この 組には ないよ。「ぜんぶから」を えらんでね');
+    info.push(Q.src === 'miss' ? (count ? `${Q.grade}年《ねん》の間違《まちが》えた問題《もんだい》：${count}問《もん》` : `${Q.grade}年《ねん》の間違《まちが》えた問題《もんだい》はまだないよ`)
+      : count ? `この範囲《はんい》の読《よ》み問題《もんだい》：${count}問《もん》` : 'この組《くみ》にはないよ。「全部《ぜんぶ》から」を選《えら》んでね');
   }
   $('#startBtn').disabled = !count;
-  if (best) info.push(`いままでの いちばん：${best}`);
+  if (best) info.push(`今《いま》までの一番《いちばん》：${best}`);
   const fast = Q.type === 'yomi' && Q.src !== 'miss' && store.get('drillSpeed', {})[bestKey()];
-  if (fast) info.push(`ベスト ${fast.rank}ランク・${fast.time.toFixed(1)}秒・${fast.acc}%`);
+  if (fast) info.push(`ベスト ${fast.rank}ランク・${fast.time.toFixed(1)}秒《びょう》・${fast.acc}%`);
   $('#best').textContent = info.join('　');
 }
 
@@ -178,10 +178,10 @@ const isYomi = () => Q.list[Q.i].type === 'yomi';
 function renderQuestion() {
   const q = Q.list[Q.i];
   const yomi = q.type === 'yomi';
-  $('#progress').textContent = `${Q.i + 1} / ${Q.list.length} もん`;
+  $('#progress').textContent = `${Q.i + 1} / ${Q.list.length} 問《もん》`;
   const okuri = yomi && Q.src === 'okuri' && Q.type === 'yomi';
-  $('#task').textContent = okuri ? `送りがなを よく見て「${q.key}」の よみを 打とう`
-    : yomi ? `線の ことば${q.tag ? `（${q.tag}よみ）` : ''}の よみを ローマ字で 打とう` : '線の ことばを 漢字で 書こう';
+  $('#task').textContent = okuri ? `送《おく》りがなをよく見《み》て「${q.key}」の読《よ》みを打《う》とう`
+    : yomi ? `線《せん》の言葉《ことば》${q.tag ? `（${q.tag === '音' ? '音《おん》' : '訓《くん》'}読《よ》み）` : ''}の読《よ》みをローマ字《じ》で打《う》とう` : '線《せん》の言葉《ことば》を漢字《かんじ》で書《か》こう';
   const s = $('#sentence');
   s.textContent = '';
   const u = document.createElement('u');
@@ -226,6 +226,8 @@ function fitBoxes() {
   if ($('#quizView').hidden || box.hidden || !Q.cells.length) return;
   const n = Q.cells.length, gap = 10;
   box.style.maxWidth = '';
+  const view = $('#quizView');
+  view.style.justifyContent = 'flex-start';   // マスの 大きさは 上づめの 位置で はかる
   const W = box.clientWidth - 8;
   const below = $('.d-bottom').offsetHeight + (window.innerWidth < 600 ? 80 : 40);   // せまい 画面は こたえと ボタンが 2段   // こたえあわせ後の 表示の 分も のこす
   const H = window.innerHeight - (box.getBoundingClientRect().top + window.scrollY) - below;
@@ -239,6 +241,7 @@ function fitBoxes() {
   const size = Math.floor(Math.max(best.size, Math.min(140, (W - gap * (best.cols - 1)) / best.cols)));
   box.style.setProperty('--box', `${size}px`);
   box.style.maxWidth = `${best.cols * size + (best.cols - 1) * gap + 8}px`;
+  view.style.justifyContent = '';
 }
 
 /* ---------------- かき：外つけキーボード ---------------- */
@@ -343,12 +346,12 @@ function showResult() {
   const q = Q.list[Q.i], ok = Q.results[Q.i];
   const r = $('#result');
   r.hidden = false;
-  r.innerHTML = `<div class="mark">${ok ? '⭕️' : '✖️'}</div><div>こたえ：<b></b></div>`;
+  r.innerHTML = `<div class="mark">${ok ? '⭕️' : '✖️'}</div><div>答《こた》え：<b></b></div>`;
   r.querySelector('b').textContent = q.type === 'yomi' ? q.yomi : q.kanji;
   // 読みとりの まちがいは、おうちの人や 本人が 直せる
   $('#fix').hidden = q.type === 'yomi';   // ローマ字は 判定が はっきり しているので 直せない
-  $('#fix').textContent = ok ? '✖️ に なおす' : '⭕️ に なおす';
-  $('#next').textContent = Q.i + 1 < Q.list.length ? 'つぎへ →' : 'けっかを 見る';
+  $('#fix').textContent = ok ? '✖️ に直《なお》す' : '⭕️ に直《なお》す';
+  $('#next').textContent = Q.i + 1 < Q.list.length ? '次《つぎ》へ →' : '結果《けっか》を見《み》る';
 }
 
 // テストで まちがえた 字は、じしょの「にがて」にも 入れる
@@ -365,9 +368,9 @@ function finish() {
   [...new Set(missed.map((q) => q.key))].forEach(toReview);
   show('endView');
   statResult(bestKey(), !Q.retry && Q.src !== 'miss');
-  $('#score').textContent = `${n}もん中 ${got}もん`;
-  $('#pass').textContent = got >= passLine(n) ? '💮 合かく！ よく できました' : `合かくまで あと ${passLine(n) - got}もん`;
-  if (Q.retry) $('#pass').textContent = missed.length ? 'もういちど やってみよう' : '💮 ぜんぶ できた！';
+  $('#score').textContent = `${n}問中《もんちゅう》 ${got}問《もん》`;
+  $('#pass').textContent = got >= passLine(n) ? '💮 合格《ごうかく》！ よくできました' : `合格《ごうかく》まであと ${passLine(n) - got}問《もん》`;
+  if (Q.retry) $('#pass').textContent = missed.length ? 'もう一度《いちど》やってみよう' : '💮 全部《ぜんぶ》できた！';
   $('#miss').textContent = '';
   for (const q of missed) {
     const li = document.createElement('li');
@@ -392,7 +395,7 @@ async function main() {
     SETS.kanji = toSet(kanji); SETS.kana = toSet(kana);
   } catch (err) {
     console.error(err);
-    $('#loading').textContent = 'データを よみこめませんでした。もういちど ひらいてね。';
+    $('#loading').textContent = 'データを読《よ》み込《こ》めませんでした。もう一度《いちど》開《ひら》いてね。';
     return;
   }
   document.body.classList.toggle('lefty', LS.get('leftHanded') === '1');

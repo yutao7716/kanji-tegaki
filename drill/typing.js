@@ -8,7 +8,7 @@ const KB_ROWS = [
   [['a', 'lp', 1], ['s', 'lr', 1], ['d', 'lm', 1], ['f', 'li', 1], ['g', 'li'], ['h', 'ri'], ['j', 'ri', 1], ['k', 'rm', 1], ['l', 'rr', 1]],
   [['z', 'lp'], ['x', 'lr'], ['c', 'lm'], ['v', 'li'], ['b', 'li'], ['n', 'ri'], ['m', 'ri']],
 ];
-const FINGER_NAME = { lp: '左手 小指', lr: '左手 くすり指', lm: '左手 中指', li: '左手 人差し指', ri: '右手 人差し指', rm: '右手 中指', rr: '右手 くすり指', rp: '右手 小指' };
+const FINGER_NAME = { lp: '左手《ひだりて》 小指《こゆび》', lr: '左手《ひだりて》 薬指《くすりゆび》', lm: '左手《ひだりて》 中指《なかゆび》', li: '左手《ひだりて》 人差《ひとさ》し指《ゆび》', ri: '右手《みぎて》 人差《ひとさ》し指《ゆび》', rm: '右手《みぎて》 中指《なかゆび》', rr: '右手《みぎて》 薬指《くすりゆび》', rp: '右手《みぎて》 小指《こゆび》' };
 const KEY_FINGER = Object.fromEntries(KB_ROWS.flat().map(([k, f]) => [k, f]));
 
 /* ---------------- ローマ字 → ひらがな ---------------- */
@@ -47,15 +47,15 @@ function tipFor(answers, typed) {
   const plain = (s) => s.normalize('NFD').replace(/[\u3099\u309a]/g, '');
   for (const y of answers) {
     if (y.includes('ん') && finalKana(unitsOf(y).map((u) => (u.kana === 'ん' ? 'n' : u.opts[0])).join('')) === typed) {
-      return { free: true, text: '「ん」は「nn」と 打とう' };
+      return { free: true, text: '「ん」は「nn」と打《う》とう' };
     }
   }
   const has = (f) => answers.some((y) => f(y) === f(typed));
-  if (/[a-z]/.test(typed)) return { text: 'ローマ字が とちゅうに なっているよ' };
-  if (has(big)) return { text: '小さい「っ・ゃ・ゅ・ょ」を たしかめよう' };
-  if (has(long)) return { text: 'のばす ところの「う」と「お」を たしかめよう' };
-  if (has(zu)) return { text: '「ず・づ」「じ・ぢ」を たしかめよう' };
-  if (has(plain)) return { text: '「゛」「゜」を たしかめよう' };
+  if (/[a-z]/.test(typed)) return { text: 'ローマ字《じ》が途中《とちゅう》になっているよ' };
+  if (has(big)) return { text: '小《ちい》さい「っ・ゃ・ゅ・ょ」を確《たし》かめよう' };
+  if (has(long)) return { text: '伸《の》ばすところの「う」と「お」を確《たし》かめよう' };
+  if (has(zu)) return { text: '「ず・づ」「じ・ぢ」を確《たし》かめよう' };
+  if (has(plain)) return { text: '「゛」「゜」を確《たし》かめよう' };
   return { text: '' };
 }
 
@@ -65,7 +65,7 @@ const CHART_ROWS = ['あいうえお', 'かきくけこ', 'さしすせそ', '�
 function buildChart() {
   const cell = (k) => (k === '　' ? '<span></span>' : `<span><b>${k}</b>${spellings(k)[0]}</span>`);
   $('#chartBody').innerHTML = CHART_ROWS.map((row) => `<div class="chart-row">${[...row].map(cell).join('')}</div>`).join('')
-    + '<p>ん＝nn　小さい「っ」＝つぎの 字を 2回（きって kitte）<br>きゃ kya・しゃ sha・ちゃ cha・じゃ ja</p>';
+    + '<p>ん＝nn　小《ちい》さい「っ」＝次《つぎ》の字《じ》を2回《かい》（きって kitte）<br>きゃ kya・しゃ sha・ちゃ cha・じゃ ja</p>';
 }
 
 /* ---------------- 画面 ---------------- */
@@ -95,7 +95,7 @@ function renderTyping() {
   $('#chartBtn').hidden = Q.done;
   kb.classList.toggle('guide', !!g);
   kb.querySelectorAll('.k').forEach((k) => k.classList.toggle('next', !!next && k.dataset.k === next));
-  $('#finger').innerHTML = next ? `<span class="wrong">まちがっているよ！</span><b>${FINGER_NAME[KEY_FINGER[next]]}</b> で「${next.toUpperCase()}」` : '';
+  $('#finger').innerHTML = next ? `<span class="wrong">間違《まちが》っているよ！</span><b>${FINGER_NAME[KEY_FINGER[next]]}</b> で「${next.toUpperCase()}」` : '';
   $('#check').hidden = !!g || Q.done;
   $('#check').disabled = !Q.romaji;
 }
@@ -160,10 +160,10 @@ function checkTyping() {
   if (Q.tries >= 2) {
     Q.guide = { units: unitsOf(q.yomi), i: 0, buf: '', done: '' };
     r.hidden = true;
-    $('#romaHelp').textContent = 'こたえを 見ながら 打ってみよう';
+    $('#romaHelp').textContent = '答《こた》えを見《み》ながら打《う》ってみよう';
   } else {
     r.hidden = false;
-    r.textContent = /[a-z]/.test(shown) ? `✖️ ${tip.text}` : `✖️「${shown}」では ないよ。${tip.text || 'もういちど 打ってみよう'}`;
+    r.textContent = /[a-z]/.test(shown) ? `✖️ ${tip.text}` : `✖️「${shown}」ではないよ。${tip.text || 'もう一度《いちど》打《う》ってみよう'}`;
   }
   renderTyping();
   shake();

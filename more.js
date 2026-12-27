@@ -65,7 +65,7 @@ const Browse = {
   },
   setup(rerender) {
     $('#gradeTabs').insertAdjacentHTML('beforebegin', `<div class="tabs" id="browseTabs" role="group" aria-label="さがしかた">
-      <button class="tab active" data-browse="grade">がくねん</button><button class="tab" data-browse="radical">ぶしゅ</button><button class="tab" data-browse="strokes">かくすう</button></div>`);
+      <button class="tab active" data-browse="grade">学年《がくねん》</button><button class="tab" data-browse="radical">部首《ぶしゅ》</button><button class="tab" data-browse="strokes">画数《かくすう》</button></div>`);
     $('#gradeTabs').insertAdjacentHTML('afterend', '<div id="pickBox"></div>');
     $('#browseTabs').onclick = (ev) => {
       const b = ev.target.closest('button');
@@ -94,20 +94,20 @@ const Browse = {
     if (this.mode === 'radical') {
       const g = this.groups.find((x) => x.name === this.radical);
       if (g) {
-        $('#pickBox').innerHTML = '<button class="pill blue" data-rad="">← ぶしゅを えらびなおす</button>';
+        $('#pickBox').innerHTML = '<button class="pill blue" data-rad="">← 部首《ぶしゅ》を選《えら》び直《なお》す</button>';
         list = [...g.list].sort((a, b) => strokesOf(a) - strokesOf(b) || a.grade - b.grade);
-        info = `ぶしゅ「${g.char} ${g.name}」の かんじ（${list.length}じ・かくすうの 少ない じゅん）`;
+        info = `部首《ぶしゅ》「${g.char} ${g.name}」の漢字《かんじ》（${list.length}字《じ》・画数《かくすう》の少《すく》ない順《じゅん》）`;
       } else {
         const sizes = [...new Set(this.groups.map((x) => x.size))];
-        $('#pickBox').innerHTML = sizes.map((n) => `<h3 class="rv-title">${n < 99 ? `${n}かくの ぶしゅ` : 'そのほか'}</h3><div class="radgrid">${this.groups.filter((x) => x.size === n)
+        $('#pickBox').innerHTML = sizes.map((n) => `<h3 class="rv-title">${n < 99 ? `${n}画《かく》の部首《ぶしゅ》` : 'その他《た》'}</h3><div class="radgrid">${this.groups.filter((x) => x.size === n)
           .map((x) => `<button data-rad="${esc(x.name)}"><span class="rc">${esc(x.char)}</span><span class="rn">${esc(x.name.split('・')[0])}</span></button>`).join('')}</div>`).join('');
-        info = 'かんじの 中の 目じるし（ぶしゅ）を えらんでね';
+        info = '漢字《かんじ》の中《なか》の目印《めじるし》（部首《ぶしゅ》）を選《えら》んでね';
       }
     } else {
       const counts = [...new Set(S.ordered.map(strokesOf))].filter(Boolean).sort((a, b) => a - b);
       $('#pickBox').innerHTML = `<div class="ngrid">${counts.map((n) => `<button class="tab${n === this.strokes ? ' active' : ''}" data-n="${n}">${n}</button>`).join('')}</div>`;
       if (this.strokes) list = S.ordered.filter((e) => strokesOf(e) === this.strokes);
-      info = this.strokes ? `${this.strokes}かくの かんじ（${list.length}じ・学年の じゅん）` : 'なんかくの 字かな？';
+      info = this.strokes ? `${this.strokes}画《かく》の漢字《かんじ》（${list.length}字《じ》・学年《がくねん》の順《じゅん》）` : '何画《なんかく》の字《じ》かな？';
     }
     $('#searchInfo').textContent = info;
     $('#searchGrid').innerHTML = list.map((e) => `<button data-k="${esc(e.kanji)}">${esc(e.kanji)}</button>`).join('');
@@ -174,13 +174,13 @@ const Print = {
     const cs = this.chars();
     const pages = [];
     for (let i = 0; i < cs.length; i += this.PER_PAGE) pages.push(cs.slice(i, i + this.PER_PAGE));
-    return pages.map((page) => `<section class="ppage"><header><h1>かんじ れんしゅう</h1><span>　　月　　日</span><span>なまえ（　　　　　　　　　）</span></header>${page.map((k) => this.row(k)).join('')}
+    return pages.map((page) => `<section class="ppage"><header><h1>漢字《かんじ》練習《れんしゅう》</h1><span>　　月　　日</span><span>名前《なまえ》（　　　　　　　　　）</span></header>${page.map((k) => this.row(k)).join('')}
       <footer>書き順データ：KanjiVG（© Ulrich Apel, CC BY-SA 3.0）をもとに作成</footer></section>`).join('');
   },
   preview() {
     const n = this.chars().length;
     $('#printGo').disabled = !n;
-    $('#printInfo').textContent = n ? `${n}じ（A4 ${Math.ceil(n / this.PER_PAGE)}まい）` : '漢字を 入れるか、上の ボタンで えらんでね';
+    $('#printInfo').textContent = n ? `${n}字《じ》（A4 ${Math.ceil(n / this.PER_PAGE)}まい）` : '漢字《かんじ》を入《い》れるか、上《うえ》のボタンで選《えら》んでね';
     $('#printPreview').innerHTML = this.html();
   },
   pick(source) {
@@ -201,19 +201,19 @@ const Print = {
 
 /* ---------------- 画面の 部品と 起動 ---------------- */
 let editingProfile = null;   // null：一覧だけ／0：あたらしい人／id：なおす人
-const gradeName = (g) => (g ? (g >= 7 ? '中学・高校' : `${g}ねんせい`) : '学年は きめない');
+const gradeName = (g) => (g ? (g >= 7 ? '中学《ちゅうがく》・高校《こうこう》' : `${g}年生《ねんせい》`) : '学年《がくねん》は決《き》めない');
 function renderProfiles() {
   const list = Profiles.list();
   const p = list.find((x) => x.id === editingProfile) || { name: '', grade: 0 };
   $('#profileBody').innerHTML = `
-    <p class="sub">りれき・おきにいり・にがてな 字・きろくは、人ごとに べつべつに なるよ。</p>
-    <div class="plist">${list.map((x) => `<div class="pitem"><button class="who${x.id === Profiles.id ? ' active' : ''}" data-use="${x.id}" aria-pressed="${x.id === Profiles.id}"><b>${esc(x.name)}</b><span>${gradeName(x.grade)}</span></button><button class="pill blue" data-edit="${x.id}">なおす</button></div>`).join('')}</div>
-    ${editingProfile === null ? (list.length < PROFILE_MAX ? '<button class="big green" data-edit="0">＋ 人を ふやす</button>' : '') : `
+    <p class="sub">履歴《りれき》・お気《き》に入《い》り・苦手《にがて》な字《じ》・記録《きろく》は、人《ひと》ごとに別々《べつべつ》になるよ。</p>
+    <div class="plist">${list.map((x) => `<div class="pitem"><button class="who${x.id === Profiles.id ? ' active' : ''}" data-use="${x.id}" aria-pressed="${x.id === Profiles.id}"><b>${esc(x.name)}</b><span>${gradeName(x.grade)}</span></button><button class="pill blue" data-edit="${x.id}">直《なお》す</button></div>`).join('')}</div>
+    ${editingProfile === null ? (list.length < PROFILE_MAX ? '<button class="big green" data-edit="0">＋ 人《ひと》を増《ふ》やす</button>' : '') : `
     <form class="pform" id="profileForm">
-      <label>なまえ（よびな）<input id="profileName" maxlength="8" autocomplete="off" value="${esc(p.name)}" required></label>
+      <label>名前《なまえ》（呼《よ》び名《な》）<input id="profileName" maxlength="8" autocomplete="off" value="${esc(p.name)}" required></label>
       <label>学年<select id="profileGrade">${[0, ...GRADES].map((g) => `<option value="${g}"${g === p.grade ? ' selected' : ''}>${gradeName(g)}</option>`).join('')}</select></label>
-      <div class="btn-row"><button class="big blue" type="submit">けってい</button><button class="big orange" type="button" data-cancel>やめる</button></div>
-      ${editingProfile && list.length > 1 ? '<button class="link-danger" type="button" data-remove>この人と きろくを けす</button>' : ''}
+      <div class="btn-row"><button class="big blue" type="submit">決定《けってい》</button><button class="big orange" type="button" data-cancel>やめる</button></div>
+      ${editingProfile && list.length > 1 ? '<button class="link-danger" type="button" data-remove>この人《ひと》と記録《きろく》を消《け》す</button>' : ''}
     </form>`}`;
 }
 function updateProfileChip() {
@@ -225,27 +225,27 @@ function updateProfileChip() {
 function setupMore() {
   document.body.insertAdjacentHTML('beforeend', `
 <dialog id="dlgProfile" class="sheet small">
-  <div class="sheet-head"><h2>つかう 人</h2><button class="close" data-close>とじる</button></div>
+  <div class="sheet-head"><h2>使《つか》う人《ひと》</h2><button class="close" data-close>閉《と》じる</button></div>
   <div id="profileBody"></div>
 </dialog>
 <dialog id="dlgRecords" class="sheet">
-  <div class="sheet-head"><h2>れんしゅうの きろく</h2><button class="close" data-close>とじる</button></div>
+  <div class="sheet-head"><h2>練習《れんしゅう》の記録《きろく》</h2><button class="close" data-close>閉《と》じる</button></div>
   <div id="recordsBody"></div>
 </dialog>
 <dialog id="dlgPrint" class="sheet">
-  <div class="sheet-head"><h2>れんしゅう プリント</h2><button class="close" data-close>とじる</button></div>
+  <div class="sheet-head"><h2>練習《れんしゅう》プリント</h2><button class="close" data-close>閉《と》じる</button></div>
   <div class="chips" id="printSources">
-    <button class="chip" data-src="review">にがてな 字</button><button class="chip" data-src="favorites">おきにいり</button>
-    <button class="chip" data-src="history">りれき</button><button class="chip" data-src="now">いま 見ている 字</button>
+    <button class="chip" data-src="review">苦手《にがて》な字《じ》</button><button class="chip" data-src="favorites">お気《き》に入《い》り</button>
+    <button class="chip" data-src="history">履歴《りれき》</button><button class="chip" data-src="now">今《いま》見《み》ている字《じ》</button>
   </div>
-  <input id="printChars" class="search-input" aria-label="プリントに する 漢字" placeholder="漢字を 入れてもいいよ（10字まで）" autocomplete="off">
+  <input id="printChars" class="search-input" aria-label="プリントに する 漢字" placeholder="漢字を入れてもいいよ（10字まで）" autocomplete="off">
   <p class="sub" id="printInfo" role="status"></p>
-  <button class="big blue" id="printGo">🖨 いんさつする</button>
+  <button class="big blue" id="printGo">🖨 印刷《いんさつ》する</button>
   <div class="preview-wrap"><div id="printPreview"></div></div>
 </dialog>
 <div id="printArea"></div>`);
   const about = $('#menu [data-open="about"]');
-  about.insertAdjacentHTML('beforebegin', '<button data-open="print">🖨 れんしゅう プリント</button><button data-open="records">📊 おうちの人へ（きろく）</button><button data-open="profile">👤 つかう 人を かえる</button>');
+  about.insertAdjacentHTML('beforebegin', '<button data-open="print">🖨 練習《れんしゅう》プリント</button><button data-open="records">📊 おうちの人《ひと》へ（記録《きろく》）</button><button data-open="profile">👤 使《つか》う人《ひと》を変《か》える</button>');
   $('.titlebar h1').insertAdjacentHTML('afterend', '<button class="who-chip" id="whoChip" data-open="profile" aria-label="つかう 人を かえる" hidden></button>');
   updateProfileChip();
 

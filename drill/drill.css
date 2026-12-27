@@ -105,3 +105,23 @@ body.drill { height: auto; min-height: 100vh; padding: max(6px, env(safe-area-in
 #retry { white-space: normal; line-height: 1.4; }
 .d-chart-btn[hidden] { display: none; }
 @media (max-height: 600px) { .kb .k, .kb.guide .k { height: 34px; } }
+
+/* 問題の 画面は、上に 寄らないように 画面の 高さの まんなかに おく */
+body.drill { display: flex; flex-direction: column; min-height: 100dvh; }
+.drill > * { width: 100%; flex: none; }
+.drill > [hidden] { display: none; }
+.drill > #quizView:not([hidden]) { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; padding-bottom: 3vh; }
+@media (min-width: 700px) and (min-height: 660px) {
+  .d-task { font-size: 1.15rem; }
+  .d-sentence { font-size: clamp(2rem, min(4.6vw, 6vh), 3.2rem); margin: 1.2vh 0 2vh; }
+  .d-typed { width: min(100%, 640px); font-size: 3.4rem; min-height: 5.6rem; }
+  .d-keys { font-size: 2.2rem; }
+  .d-roma .d-note { margin: 1.2vh 0; font-size: 1.1rem; }
+  .kb { gap: 8px; margin-top: 1vh; }
+  .kb .row { gap: min(8px, 0.7cqw); }
+  .kb .k, .kb.guide .k { width: min(72px, 9.1cqw); height: clamp(54px, 7.4vh, 76px); font-size: 1.35rem; }
+  .kb .k.wide { width: min(122px, 13cqw); }
+}
+.drill .d-boxes { width: 100%; }
+#clock { display: inline-block; white-space: nowrap; }
+@media (max-width: 420px) { .d-head { gap: 4px 6px; } .d-head h1 { font-size: 1rem; } .d-head .pill { font-size: 0.8rem; padding: 6px 9px; } }

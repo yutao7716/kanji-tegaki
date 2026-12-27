@@ -4,8 +4,8 @@
 
 // ランクの しきい値（スコア）。あとで かえる ときは ここだけ
 const RANKS = [['D', 0], ['C', 15], ['B', 25], ['A', 35], ['S', 45], ['S+', 60]];
-const CHEER = { 'S+': 'タイピング名人！ すごい はやさと 正しさだね。', S: 'すばらしい！ あと すこしで S+。', A: 'よく できました！', B: 'いい調子！ もう一度で A を ねらおう。',
-  C: '正しさを 大切に、ゆっくりで だいじょうぶ。', D: 'まずは ゆっくり、まちがえずに 打ってみよう。' };
+const CHEER = { 'S+': 'タイピング名人《めいじん》！ すごい速《はや》さと正《ただ》しさだね。', S: 'すばらしい！ あと少《すこ》しで S+。', A: 'よくできました！', B: 'いい調子《ちょうし》！ もう一度《いちど》で A をねらおう。',
+  C: '正《ただ》しさを大切《たいせつ》に、ゆっくりで大丈夫《だいじょうぶ》。', D: 'まずはゆっくり、間違《まちが》えずに打《う》ってみよう。' };
 
 const Stat = { ms: 0, since: null, started: false, keys: 0, miss: 0, hi: 0, timer: null };
 
@@ -59,30 +59,30 @@ function statResult(key, save) {
   const kpm = Math.round((Stat.keys / time) * 60);
   const score = kpm * (acc / 100) ** 3;
   const rank = rankOf(score), idx = RANKS.findIndex((r) => r[0] === rank);
-  let next = 'いちばん上の ランクです！';
+  let next = '一番上《いちばんうえ》のランクです！';
   if (idx < RANKS.length - 1) {
     const [name, th] = RANKS[idx + 1];
     const needKpm = Math.ceil(th / Math.max(acc / 100, 0.01) ** 3);
     const needAcc = Math.ceil(100 * Math.cbrt(th / Math.max(kpm, 1)));
-    next = `つぎの <b>${name}</b> ランクまで あとスコア ${Math.max(Math.ceil(th - score), 1)}点！<br>`
-      + `いまの 正確さ ${acc}% のままなら、1分あたり <b>${needKpm}けん</b>`
-      + (needAcc <= 100 && needAcc > acc ? `<br>いまの 速さのままなら、正確さ <b>${needAcc}%</b>` : '');
+    next = `次《つぎ》の <b>${name}</b> ランクまであとスコア ${Math.max(Math.ceil(th - score), 1)}点《てん》！<br>`
+      + `今《いま》の正確《せいかく》さ ${acc}% のままなら、1分《ぷん》あたり <b>${needKpm}打《だ》</b>`
+      + (needAcc <= 100 && needAcc > acc ? `<br>今《いま》の速《はや》さのままなら、正確《せいかく》さ <b>${needAcc}%</b>` : '');
   }
   const all = store.get('drillSpeed', {}), best = all[key];
   let prev = '';
   if (save) {
     if (best) {
       const d = time - best.time;
-      prev = `前回までの ベスト：${best.time.toFixed(1)}秒（${d < 0 ? `${(-d).toFixed(1)}秒 はやくなった！` : `あと ${d.toFixed(1)}秒`}）`;
+      prev = `前回《ぜんかい》までのベスト：${best.time.toFixed(1)}秒《びょう》（${d < 0 ? `${(-d).toFixed(1)}秒《びょう》速《はや》くなった！` : `あと ${d.toFixed(1)}秒《びょう》`}）`;
     }
     if (!best || score > best.score) {
       store.set('drillSpeed', { ...all, [key]: { score, rank, time, acc, kpm } });
-      if (best) prev += ' <span class="d-newbest">自己ベスト更新</span>';
+      if (best) prev += ' <span class="d-newbest">自己《じこ》ベスト更新《こうしん》</span>';
     }
   }
   box.innerHTML = `<div class="d-rank">${rank}</div><p>${CHEER[rank]}</p>
     <div class="d-ladder">${RANKS.map((r, i) => `<span class="${i < idx ? 'done' : i === idx ? 'cur' : ''}">${r[0]}</span>`).join('')}</div>
-    <div class="d-stats">${[['時間（秒）', time.toFixed(1)], ['1分の 打けん数', kpm], ['正確さ（%）', acc], ['ミス', Stat.miss]]
+    <div class="d-stats">${[['時間《じかん》（秒《びょう》）', time.toFixed(1)], ['1分《ぷん》の打鍵数《だけんすう》', kpm], ['正確《せいかく》さ（%）', acc], ['ミス', Stat.miss]]
     .map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
     <p class="d-next">${next}</p>${prev ? `<p>${prev}</p>` : ''}`;
 }
