@@ -174,8 +174,7 @@ function prepareRecognizer(norm) {
   keys.forEach((k, i) => recogCache.feats.set(shapeFeature(norm[k]), i * FDIM));
 }
 
-function recognize(strokes, limit = 8) {
-  if (!strokes.length) return [];
+function recognizeShape(strokes, limit) {
   if (recogCache.norm !== S.norm) prepareRecognizer(S.norm);
   const input = normalize(strokes.map(resample));
   const f = shapeFeature(input);
@@ -195,6 +194,61 @@ function recognize(strokes, limit = 8) {
     const diff = Math.abs(tm.length - input.length);
     return [k, Math.min(scoreFree(input, tm), scoreJoin(inJ, tmJ)) + 0.5 * fd + 0.004 * diff];
   }).sort((a, b) => a[1] - b[1]).slice(0, limit).map((x) => x[0]);
+}
+
+/* ---- ひらがなの ゛（てんてん）と ゜（まる）の 見分け ----
+ * 形の 近さだけだと、つづけて 書いた ゛を ゜と 読みがち。そこで、書いた線に
+ * 「ぐるっと 回る 小さな 線」が 右上に あるか どうかで 決める。 */
+const DAKU_FROM_K = 'かきくけこさしすせそたちつてとはひふへほ';
+const DAKU_TO_K = 'がぎぐげござじずぜぞだぢづでどばびぶべぼ';
+const HANDAKU_TO_K = 'ぱぴぷぺぽ';
+function boxOf(pts) {
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, size: Math.max(x1 - x0, y1 - y0) };
+}
+// 小さくて、右上に ある 線か
+function isMarkPlace(stroke, all) {
+  const b = boxOf(stroke);
+  return b.size < all.size * 0.45 && b.x > all.x && b.y < all.y;
+}
+function isMaru(stroke, all) {
+  if (!isMarkPlace(stroke, all)) return false;
+  const p = resample(stroke);
+  let len = 0, turn = 0, prev = null;
+  for (let i = 1; i < p.length; i++) {
+    const d = dist2(p[i], p[i - 1]);
+    if (!d) continue;
+    const a = Math.atan2(p[i][1] - p[i - 1][1], p[i][0] - p[i - 1][0]);
+    if (prev !== null) turn += Math.atan2(Math.sin(a - prev), Math.cos(a - prev));
+    prev = a; len += d;
+  }
+  // 同じ むきに 大きく 回って、はじめと おわりが 近い
+  return Math.abs(turn) > 3.6 && dist2(p[0], p[p.length - 1]) < len * 0.35;
+}
+
+function recognize(strokes, limit = 8) {
+  if (!strokes.length) return [];
+  let out = recognizeShape(strokes, Math.max(limit, 8));
+  const marked = (c) => DAKU_TO_K.includes(c) || HANDAKU_TO_K.includes(c);
+  if (!out.slice(0, 3).some(marked)) return out.slice(0, limit);
+  const all = boxOf(strokes.flat());
+  const front = (c) => { out = [c, ...out.filter((x) => x !== c)]; };
+  if (strokes.some((s) => isMaru(s, all))) {
+    const i = DAKU_TO_K.indexOf(out[0]) - DAKU_TO_K.indexOf('ば');
+    if (out[0] && DAKU_TO_K.includes(out[0]) && i >= 0) front(HANDAKU_TO_K[i]);
+  } else {
+    // まるが ないので ゜の 字は うしろへ
+    if (HANDAKU_TO_K.includes(out[0])) front(DAKU_TO_K[DAKU_TO_K.indexOf('ば') + HANDAKU_TO_K.indexOf(out[0])]);
+    out = [...out.filter((c) => !HANDAKU_TO_K.includes(c)), ...out.filter((c) => HANDAKU_TO_K.includes(c))];
+    // さいごの 2本が 右上の 小さな 線なら ゛。のこりの 線で もとの 字を たしかめる
+    const body = strokes.slice(0, -2);
+    if (body.length && strokes.slice(-2).every((s) => isMarkPlace(s, all))) {
+      const base = recognizeShape(body, 1)[0];
+      if (DAKU_FROM_K.includes(base)) front(DAKU_TO_K[DAKU_FROM_K.indexOf(base)]);
+    }
+  }
+  return out.slice(0, limit);
 }
 
 /* ---------------- 手書きキャンバス ---------------- */
