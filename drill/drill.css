@@ -98,3 +98,10 @@ body.drill { height: auto; min-height: 100vh; padding: max(6px, env(safe-area-in
 .d-next { background: #fff8e6; border: 2px solid #f2d98a; border-radius: 12px; padding: 8px 12px; }
 .d-newbest { display: inline-block; background: var(--orange); color: #fff; font-weight: 800; border-radius: 999px; padding: 2px 12px; }
 @media (max-width: 480px) { .d-stats { grid-template-columns: repeat(2, 1fr); } }
+/* こたえあわせの あとも 画面から はみ出さない ように、下の ボタンは よこ 1列 */
+.d-bottom .d-actions { flex-wrap: nowrap; margin: 0; }
+.d-bottom .d-actions .big { flex: 0 1 240px; min-width: 0; }
+.d-result { white-space: nowrap; }
+#retry { white-space: normal; line-height: 1.4; }
+.d-chart-btn[hidden] { display: none; }
+@media (max-height: 600px) { .kb .k, .kb.guide .k { height: 34px; } }

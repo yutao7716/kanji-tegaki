@@ -91,7 +91,8 @@ function renderTyping() {
   } else typed.textContent = Q.romaji;   // 打った ローマ字の まま 見せる（ひらがなに 直さない）
   // 指で 打てる 画面（iPad など）は いつも キーを 出す。それ以外は 案内の ときだけ
   const kb = $('#kb');
-  kb.hidden = !g && !navigator.maxTouchPoints;
+  kb.hidden = Q.done || (!g && !navigator.maxTouchPoints);   // こたえた あとは しまって、「つぎへ」を 画面に 入れる
+  $('#chartBtn').hidden = Q.done;
   kb.classList.toggle('guide', !!g);
   kb.querySelectorAll('.k').forEach((k) => k.classList.toggle('next', !!next && k.dataset.k === next));
   $('#finger').innerHTML = next ? `<span class="wrong">まちがっているよ！</span><b>${FINGER_NAME[KEY_FINGER[next]]}</b> で「${next.toUpperCase()}」` : '';

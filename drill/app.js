@@ -227,7 +227,7 @@ function fitBoxes() {
   const n = Q.cells.length, gap = 10;
   box.style.maxWidth = '';
   const W = box.clientWidth - 8;
-  const below = $('.d-bottom').offsetHeight + 40;   // こたえあわせ後の 表示の 分も のこす
+  const below = $('.d-bottom').offsetHeight + (window.innerWidth < 600 ? 80 : 40);   // せまい 画面は こたえと ボタンが 2段   // こたえあわせ後の 表示の 分も のこす
   const H = window.innerHeight - (box.getBoundingClientRect().top + window.scrollY) - below;
   let best = { size: 0, cols: n };
   for (const cols of [n, Math.ceil(n / 2)]) {
