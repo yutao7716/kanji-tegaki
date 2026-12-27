@@ -578,3 +578,47 @@ ruby rt { font-size: 0.5em; font-weight: 600; color: var(--sub); }
 @media (min-width: 601px) and (min-aspect-ratio: 1/1) { .results:has(> .welcome) { max-height: none; } }
 /* 横向きの スマホ：てがきは ちぢめずに、左の 列を スクロールする */
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) { .handwrite { flex: none; } }
+
+/* ---------- まとめて 書く ---------- */
+dialog.multi { border: none; padding: 12px; margin: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; background: var(--bg); overflow: hidden; }
+dialog.multi[open] { display: flex; flex-direction: column; gap: 8px; }
+.multi-head { display: flex; align-items: center; gap: 12px; }
+.multi-head h2 { margin: 0; font-size: 1.4rem; white-space: nowrap; }
+.multi-text { flex: 1; min-width: 0; margin: 0; text-align: center; font-size: 1.9rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.multi-text.empty { font-size: 1rem; color: var(--sub); white-space: normal; }
+.multi-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; min-height: 50px; }
+.multi-cands { display: flex; gap: 6px; }
+.multi-cands .cand.kana { width: 52px; height: 50px; font-size: 30px; padding: 0; }
+.multi-mods { display: flex; gap: 6px; margin-left: auto; }
+.multi-mods .key { width: 52px; height: 50px; min-height: 0; font-size: 1.5rem; }
+.multi-mods .pill { min-height: 50px; white-space: nowrap; }
+.multi-mods button:disabled { opacity: 0.4; }
+.multi-grid-box { flex: 1; min-height: 0; overflow: hidden; }
+.multi-grid { display: grid; gap: 8px; padding: 4px; justify-content: center; align-content: start; }
+.multi-cell { position: relative; width: 100%; height: 100%; min-width: 0; }
+.multi-cell.active { outline: 4px solid var(--orange); outline-offset: -1px; }
+.multi-label { position: absolute; left: 4px; top: 4px; padding: 0 8px; border-radius: 8px; background: #fdeba0; font-size: 1.25rem; font-weight: 700; pointer-events: none; }
+dialog.multi .btn-row { margin: 0; }
+@media (max-height: 500px) {
+  dialog.multi { padding: 6px; }
+  dialog.multi[open] { gap: 4px; }
+  .multi-head h2 { font-size: 1rem; }
+  .multi-text { font-size: 1.3rem; }
+  .multi-tools { min-height: 40px; }
+  .multi-cands .cand.kana, .multi-mods .key { height: 40px; width: 42px; font-size: 24px; }
+  .multi-mods .pill { min-height: 40px; }
+  dialog.multi .big { padding: 6px; font-size: 0.95rem; min-height: 40px; }
+}
+@media (max-width: 480px) {
+  .multi-head h2 { font-size: 1rem; }
+  .multi-cands .cand.kana { width: 46px; }
+  .multi-mods { margin-left: 0; }
+}
+@media (max-width: 360px) {
+  .multi-mods { gap: 4px; }
+  .multi-mods .key { width: 42px; }
+  .multi-mods .pill { padding: 4px 8px; font-size: 0.8rem; }
+  .multi-cands { gap: 3px; }
+  .multi-cands .cand.kana { width: 44px; }
+}
+@media (max-width: 360px) { .mode-tabs .tab { min-width: 0; padding: 7px 2px; font-size: 0.82rem; } }

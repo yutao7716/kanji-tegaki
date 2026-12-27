@@ -1,5 +1,5 @@
 // オフラインでも使えるように、ファイルを キャッシュする
-const VERSION = 'kanji-v7';
+const VERSION = 'kanji-v8';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'handwriting.js', 'helpers.js', 'common.js', 'profiles.js', 'more.js', 'data/furigana.json', 'data/special.json', 'manifest.webmanifest',
   'data/kanji.json', 'data/strokes.json', 'data/extras.json',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];

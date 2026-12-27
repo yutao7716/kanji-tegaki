@@ -206,7 +206,6 @@ class HandCanvas {
     this.current = null;
     this.cleared = null;     // 「けす」で けした 線（まちがえたとき もどせるように とっておく）
     this.pointer = null;     // いま書いている 指・ペン（ほかの指や 手のひらは むしする）
-    this.lastPen = -1e9;
     this.onStrokeEnd = onStrokeEnd;   // (points) => true なら のこす
     this.onChange = onChange;
     new ResizeObserver(() => this.resize()).observe(canvas);
@@ -232,10 +231,10 @@ class HandCanvas {
     e.preventDefault();
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (e.pointerType === 'pen') {
-      this.lastPen = e.timeStamp;            // ペンが 来たら、先に ふれていた 手のひらの線は すてる
+      HandCanvas.lastPen = e.timeStamp;            // ペンが 来たら、先に ふれていた 手のひらの線は すてる
     } else {
       if (this.pointer !== null) return;     // 書いている とちゅうの 2本目の指・手のひら
-      if (e.pointerType === 'touch' && e.timeStamp - this.lastPen < 1500) return; // ペンを 使っている あいだの 手のひら
+      if (e.pointerType === 'touch' && e.timeStamp - HandCanvas.lastPen < 1500) return; // ペンを 使っている あいだの 手のひら
     }
     this.pointer = e.pointerId;
     this.cleared = null;
@@ -246,14 +245,14 @@ class HandCanvas {
   move(e) {
     if (!this.current || e.pointerId !== this.pointer) return;
     e.preventDefault();
-    if (e.pointerType === 'pen') this.lastPen = e.timeStamp;
+    if (e.pointerType === 'pen') HandCanvas.lastPen = e.timeStamp;
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
     for (const ev of (evs.length ? evs : [e])) this.current.push(this.pos(ev));
     this.redraw();
   }
   up(e) {
     if (!this.current || e.pointerId !== this.pointer) return;
-    if (e.pointerType === 'pen') this.lastPen = e.timeStamp;
+    if (e.pointerType === 'pen') HandCanvas.lastPen = e.timeStamp;
     const s = this.current;
     this.current = null;
     this.pointer = null;
@@ -290,3 +289,4 @@ class HandCanvas {
     }
   }
 }
+HandCanvas.lastPen = -1e9;   // ペンを 使った 時刻（どの マスでも 手のひらを むしできるように 共通）

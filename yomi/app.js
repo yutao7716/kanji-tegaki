@@ -816,7 +816,12 @@ async function main() {
     if (!b) return;
     setQuery(b.dataset.mod === 'del' ? [...S.query].slice(0, -1).join('') : modifyLast(S.query, b.dataset.mod));
   };
-  $('#modeTabs').onclick = (ev) => { const b = ev.target.closest('button'); if (b) setInputMode(b.dataset.mode); };
+  $('#modeTabs').onclick = (ev) => {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    if (b.dataset.mode === 'multi') openMulti(); else setInputMode(b.dataset.mode);
+  };
+  setupMulti();
   setInputMode(Settings.inputMode);
   renderGradeFilter();
   const input = $('#kanaInput');
