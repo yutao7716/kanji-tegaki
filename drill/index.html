@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>テストたいさく｜かんじ てがき じしょ</title>
+<meta name="theme-color" content="#faf5e6">
+<link rel="icon" type="image/png" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="drill.css">
+</head>
+<body class="drill">
+<header class="d-head">
+  <a class="pill blue" href="../">← じしょへ</a>
+  <h1>テストたいさく</h1>
+  <button class="pill blue" id="toMenu" hidden>もんだいを えらぶ</button>
+</header>
+<div id="loading" class="d-note">よみこみちゅう…</div>
+
+<section id="menuView" hidden>
+  <h2>どの 漢字を れんしゅうする？</h2>
+  <div class="d-sets" id="sets"></div>
+  <h2>どの テストに する？</h2>
+  <div class="d-types">
+    <button class="big green" data-type="yomi">📖 よみもんだい<small>10もん・合かく8もん</small></button>
+    <button class="big blue" data-type="kaki">✏️ かきもんだい<small>10もん・合かく8もん</small></button>
+    <button class="big orange" data-type="mix">💯 まとめテスト<small id="mixInfo">よみ9・かき9・合かく15もん</small></button>
+  </div>
+  <p class="d-note" id="best"></p>
+</section>
+
+<section id="quizView" hidden>
+  <p class="d-progress" id="progress"></p>
+  <p class="d-task" id="task"></p>
+  <p class="d-sentence" id="sentence"></p>
+  <div class="d-boxes" id="boxes"></div>
+  <div class="d-tools" id="tools">
+    <div class="d-cands" id="cands"></div>
+    <div class="d-mods" id="mods">
+      <button class="pill blue" data-mod="daku">゛</button>
+      <button class="pill blue" data-mod="handaku">゜</button>
+      <button class="pill blue" data-mod="small">小さく</button>
+      <button class="pill orange" data-mod="clear">このマスを けす</button>
+    </div>
+  </div>
+  <div class="d-result" id="result" role="status" hidden></div>
+  <div class="btn-row d-actions">
+    <button class="big green" id="check">こたえあわせ</button>
+    <button class="big yellow" id="fix" hidden></button>
+    <button class="big blue" id="next" hidden>つぎへ →</button>
+  </div>
+</section>
+
+<section id="endView" hidden>
+  <p class="d-score" id="score"></p>
+  <p class="d-pass" id="pass"></p>
+  <ul class="d-miss" id="miss"></ul>
+  <div class="btn-row d-actions">
+    <button class="big orange" id="retry">まちがえた もんだいを もういちど</button>
+    <button class="big blue" id="back">もんだいを えらぶ</button>
+  </div>
+</section>
+
+<script src="../profiles.js"></script>
+<script src="../handwriting.js"></script>
+<script src="questions.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

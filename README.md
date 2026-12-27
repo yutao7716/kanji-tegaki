@@ -67,3 +67,7 @@ python3 -m http.server 8000
 - データ（`data/` と `ios/KanjiTegaki/*.json`）：CC BY-SA 3.0（[data/LICENSE-DATA.md](data/LICENSE-DATA.md)）
   - 書き順データは [KanjiVG](https://kanjivg.tagaini.net/)（© Ulrich Apel, CC BY-SA 3.0）をもとに作成
   - 読みは KANJIDIC2（© Electronic Dictionary Research and Development Group, CC BY-SA 4.0）と照合
+
+## テストたいさく（drill/）
+
+学校の テストと 同じ 形の よみ・かき・まとめ 問題。問題文は drill/questions.js（このアプリ用に 作った 文）。
