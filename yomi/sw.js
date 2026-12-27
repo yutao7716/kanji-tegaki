@@ -1,6 +1,6 @@
 // オフラインでも使えるように、ファイルを キャッシュする
-const VERSION = 'yomi-v3';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', '../handwriting.js', 'manifest.webmanifest',
+const VERSION = 'yomi-v4';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', '../handwriting.js', '../common.js', '../data/special.json', 'manifest.webmanifest',
   '../data/kanji.json', '../data/strokes.json', '../data/extras.json', '../data/kana-strokes.json',
   '../icons/icon-180.png', '../icons/icon-192.png', '../icons/icon-512.png'];
 self.addEventListener('install', (e) => {

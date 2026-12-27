@@ -167,6 +167,7 @@ function buildIndex() {
     seen.add(id);
     S.words.push(w);
   };
+  for (const w of S.special) add({ text: w.text, reading: w.reading, special: true });
   for (const e of S.ordered) {
     for (const x of [...e.examples, ...e.synonyms]) {
       const m = x.match(/^(.+)（(.+)）$/);
@@ -318,7 +319,7 @@ function renderResults() {
   } else {
     $('#resultTitle').textContent = wr.exact.length ? `「${q}」と よむ ことば` : `「${q}」で はじまる ことば`;
     const item = (w) => `<button class="word${S.word && S.word.text === w.text && S.word.reading === w.reading ? ' selected' : ''}" data-w="${esc(w.text)}|${esc(w.reading)}">
-      <span class="wt">${esc(w.text)}</span><span class="wr">${esc(w.reading)}</span>${w.idiom ? `<span class="wk">${w.idiom.kind === 'yoji' ? '四字' : 'ことわざ'}</span>` : ''}</button>`;
+      <span class="wt">${esc(w.text)}</span><span class="wr">${esc(w.reading)}</span>${w.idiom ? `<span class="wk">${w.idiom.kind === 'yoji' ? '四字' : 'ことわざ'}</span>` : w.special ? '<span class="wk">とくべつ</span>' : ''}</button>`;
     let html = '';
     if (wr.exact.length) html += `<div class="group-title">ぴったり</div><div class="wgrid">${wr.exact.map(item).join('')}</div>`;
     if (wr.prefix.length) {
@@ -362,6 +363,7 @@ function renderWordPanel() {
       <button class="pill blue" data-wspeak>🔊 よみあげ</button>
     </div>
     ${w.idiom ? `<p class="idiom-meaning">${esc(meaningOf(w.idiom))}</p>` : ''}
+    ${w.special ? '<p class="sub">漢字 1字ずつの よみではなく、ことば ぜんたいで こう よむよ。</p>' : ''}
     <div class="word-kanji"><span class="label bg-orange">つかっている かんじ</span>
       <div class="chips">${ks.map((k) => `<button class="cand${k === S.selected ? ' selected' : ''}" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div>
     </div>
@@ -467,11 +469,13 @@ function renderCard() {
       <button class="action yellow" data-act="fav"><span class="ico">${fav ? '★' : '☆'}</span>おきにいり</button>
     </div>
     <hr>
+    ${specialChips(k).length ? row('とくべつ', 'teal', chips(specialChips(k))) : ''}
     ${e.examples.length ? row('つかいかた', 'purple', chips(e.examples)) : ''}
     ${e.synonyms.length ? row('にた ことば', 'pink', chips(e.synonyms)) : ''}
     ${anto.length ? row('はんたい', 'red', `<div class="chips">${anto.map((a) => `<button class="chip anto" data-k="${esc(a)}">${esc(a)}</button>`).join('')}</div>`) : ''}
     ${yoji.length ? row('四字じゅくご', 'teal', idiomChips(yoji)) : ''}
     ${koto.length ? row('ことわざ', 'indigo', idiomChips(koto)) : ''}
+    <button class="report-link" data-act="report">✉️ まちがいを しらせる</button>
   </article>`;
 }
 
@@ -486,6 +490,7 @@ function onCardClick(ev) {
     case 'speak': speak(speechText(S.dict[k])); break;
     case 'order': openOrder(k); break;
     case 'practice': openPractice(k, 'trace'); break;
+    case 'report': openReport(k); break;
     case 'fav': Store.toggleFav(k); renderCard(); break;
   }
 }
@@ -618,7 +623,7 @@ function restartPractice() {
   P.done = 0; P.mistakes = 0; P.strokeMistakes = 0; P.hinted = false; P.gaveUp = false;
   $('#practiceHint').disabled = false; $('#practiceRestart').disabled = false;
   setFeedback('', true);
-  $('#practiceTitle').textContent = P.onNext ? 'かきとり テスト' : (P.mode === 'trace' ? 'なぞって れんしゅう' : '見ないで かいてみよう');
+  $('#practiceTitle').textContent = P.onNext ? (T.review ? 'にがてな 字の ふくしゅう' : 'かきとり テスト') : (P.mode === 'trace' ? 'なぞって れんしゅう' : '見ないで かいてみよう');
   document.querySelectorAll('#practiceTabs .tab').forEach((t) => t.classList.toggle('active', t.dataset.mode === P.mode));
   $('#practiceDone').hidden = true;
   $('#practiceNext').textContent = 'わからない →';
@@ -722,8 +727,9 @@ function testPrompt(e) {
   if (e.examples.length) return `「${e.examples[0].split(e.kanji).join('□')}」の □ に 入る かんじを かこう`;
   return `「${(e.kunyomi[0] || e.onyomi[0] || '').replace(/[()]/g, '')}」と よむ かんじを かこう`;
 }
-function startTest() {
-  const pool = S.ordered.filter((e) => e.grade === T.grade && S.raw[e.kanji]);
+function startTest(reviewList) {
+  T.review = !!reviewList;
+  const pool = reviewList || S.ordered.filter((e) => e.grade === T.grade && S.raw[e.kanji]);
   T.questions = pool.sort(() => Math.random() - 0.5).slice(0, 5);
   T.index = 0; T.results = [];
   $('#dlgTest').close();
@@ -734,7 +740,10 @@ function nextQuestion() {
   const e = T.questions[T.index];
   openPractice(e.kanji, 'test', {
     prompt: testPrompt(e),
-    onNext: () => { T.results.push([e.kanji, P.gaveUp ? -1 : (P.mistakes || (P.hinted ? 1 : 0))]); T.index++; nextQuestion(); },
+    onNext: () => {
+      // 1かいの 書きまちがいは うっかりも あるので、にがてには 入れない
+      const review = Review.record(e.kanji, !P.gaveUp && !P.hinted && P.mistakes < 2);
+      T.results.push([e.kanji, P.gaveUp ? -1 : (P.mistakes || (P.hinted ? 1 : 0)), review]); T.index++; nextQuestion(); },
   });
 }
 function showTestResult() {
@@ -742,9 +751,11 @@ function showTestResult() {
   const perfect = T.results.filter((r) => r[1] === 0).length;
   $('#testBody').innerHTML = `
     <p class="prompt">${T.results.length}もん中 ${perfect}もん かんぺき！</p>
-    <div class="test-results">${T.results.map(([k, m]) => `<button data-retry="${esc(k)}" aria-label="${esc(k)}を れんしゅうする"><span class="k">${esc(k)}</span>${m === 0 ? '💮' : m > 0 ? '⭕️' : '🔺'}</button>`).join('')}</div>
-    <p class="sub center">💮 かんぺき　⭕️ できた　🔺 わからなかった<br>かんじを おすと、なぞって れんしゅう できるよ</p>
-    <div class="btn-row"><button class="big orange" id="testAgain">つぎの 5もん</button><button class="big blue" id="testSetup">ほかの 学年</button></div>`;
+    <div class="test-results">${T.results.map(([k, m, rv]) => `<button data-retry="${esc(k)}" aria-label="${esc(k)}を れんしゅうする"><span class="k">${esc(k)}</span>${m === 0 ? '💮' : m > 0 ? '⭕️' : '🔺'}${rv ? `<span class="rv-note">${{ add: '🔁 にがてへ', next: 'つづき あり', done: '🎓 そつぎょう' }[rv]}</span>` : ''}</button>`).join('')}</div>
+    <p class="sub center">💮 かんぺき　⭕️ できた　🔺 わからなかった<br>かんじを おすと、なぞって れんしゅう できるよ${T.results.some((r) => r[2] === 'add') ? '<br>🔁 の 字は あした「にがてな 字の ふくしゅう」に 出てくるよ' : ''}</p>
+    <div class="btn-row">${T.review
+    ? `${Review.due().length ? '<button class="big orange" id="reviewMore">つづきを やる</button>' : ''}<button class="big blue" id="reviewList">にがてな 字を 見る</button>`
+    : '<button class="big orange" id="testAgain">つぎの 5もん</button><button class="big blue" id="testSetup">ほかの 学年</button>'}</div>`;
   openDialog('#dlgTest');
 }
 
@@ -756,10 +767,11 @@ function renderGradeFilter() {
 
 async function main() {
   const get = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); });
-  const [kanji, strokes, extras, kana] = await Promise.all([get('../data/kanji.json'), get('../data/strokes.json'), get('../data/extras.json'), get('../data/kana-strokes.json')]);
+  const [kanji, strokes, extras, kana, special] = await Promise.all([get('../data/kanji.json'), get('../data/strokes.json'), get('../data/extras.json'), get('../data/kana-strokes.json'), get('../data/special.json')]);
   kanji.forEach((e) => { S.dict[e.kanji] = e; });
   S.ordered = kanji.map((e, i) => [e, i]).sort((a, b) => a[0].grade - b[0].grade || a[1] - b[1]).map((x) => x[0]);
   S.raw = strokes;
+  buildSpecial(special);
   S.info = extras.info || {};
   S.antonyms = extras.antonyms || {};
   for (const i of extras.idioms || []) {
@@ -767,6 +779,8 @@ async function main() {
   }
   for (const [k, st] of Object.entries(kana)) if (!KANA_SKIP.has(k)) S.norm[k] = normalize(st);
   buildIndex();
+
+  setupCommon();
 
   $('#loading').hidden = true;
   $('#app').hidden = false;
@@ -880,6 +894,8 @@ async function main() {
     if (b.dataset.g) { T.grade = Settings.testGrade = +b.dataset.g; renderTestSetup(); }
     if (b.dataset.retry) openPractice(b.dataset.retry, 'trace');
     if (b.id === 'testStart' || b.id === 'testAgain') startTest();
+    if (b.id === 'reviewMore') { $('#dlgTest').close(); Review.start(); }
+    if (b.id === 'reviewList') { $('#dlgTest').close(); Review.render(); openDialog('#dlgReview'); }
     if (b.id === 'testSetup') renderTestSetup();
   };
 

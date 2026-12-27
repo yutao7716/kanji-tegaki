@@ -1,6 +1,6 @@
 // オフラインでも使えるように、ファイルを キャッシュする
-const VERSION = 'kanji-v4';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'handwriting.js', 'manifest.webmanifest',
+const VERSION = 'kanji-v5';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'handwriting.js', 'common.js', 'data/special.json', 'manifest.webmanifest',
   'data/kanji.json', 'data/strokes.json', 'data/extras.json',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', (e) => {

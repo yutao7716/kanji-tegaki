@@ -422,3 +422,28 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   .left > * { flex-shrink: 0; }
 }
 .kcand .cr { padding: 1px 3px; font-size: 0.7rem; letter-spacing: -0.02em; }
+
+/* ---------- にがてな 字の ふくしゅう・まちがい ほうこく ---------- */
+.n-badge { display: inline-block; min-width: 1.6em; padding: 1px 7px; border-radius: 999px; background: var(--red); color: #fff; font-size: 0.95rem; font-weight: 700; text-align: center; }
+.menu-btn { position: relative; }
+.menu-dot { position: absolute; top: 2px; right: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--red); border: 2px solid #fff; }
+.rgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 10px; }
+.rv { border: 1px solid rgba(0,0,0,0.15); background: #fff; border-radius: 14px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.rv .k { font-family: var(--kanji-font); font-size: 42px; font-weight: 600; line-height: 1.1; }
+.rv .rd { font-size: 0.9rem; font-weight: 700; color: var(--sub); }
+.rv .rs { color: var(--green); letter-spacing: 2px; font-size: 0.9rem; }
+.rv-title { margin: 18px 0 8px; font-size: 1.1rem; }
+.rv-note { font-size: 0.8rem; font-weight: 700; color: var(--sub); }
+.nothing-text { text-align: center; color: var(--sub); font-size: 1.2rem; line-height: 1.8; padding: 24px 0; }
+.report-link { align-self: flex-end; border: none; background: none; color: var(--sub); font-size: 0.95rem; text-decoration: underline; min-height: 44px; padding: 4px 8px; }
+.rp-q { font-size: 1.2rem; font-weight: 700; margin: 8px 0; }
+.kinds { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.kind { min-height: 46px; padding: 8px 16px; border-radius: 999px; border: 2px solid rgba(0,0,0,0.15); background: #fff; font-size: 1.05rem; font-weight: 600; }
+.kind.active { background: #fdeba0; border-color: var(--orange); }
+#reportMemo { width: 100%; font: inherit; font-size: 1.1rem; padding: 10px 14px; border-radius: 14px; border: 1px solid rgba(0,0,0,0.2); background: #fff; resize: vertical; }
+.gate-box { background: #fff; border-radius: 14px; padding: 12px 16px; margin: 12px 0; line-height: 1.6; }
+.gate-box p { margin: 0 0 8px; }
+.gate-q { font-size: 1.3rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+.gate-q input { width: 5em; font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(0,0,0,0.3); }
+#reportPreview { background: #fff; border-radius: 12px; padding: 12px; font-family: var(--ui-font); font-size: 0.95rem; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 200px; overflow-y: auto; user-select: text; -webkit-user-select: text; }
+.btn-row.wrap { flex-wrap: wrap; margin-bottom: 12px; }
