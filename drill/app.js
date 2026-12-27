@@ -1,4 +1,5 @@
-/* テストたいさく：学校の テストと 同じ 形の よみ・かき・まとめ 問題 */
+/* テストたいさく：学校の テストと 同じ 形の よみ・かき・まとめ 問題
+ * よみは ローマ字の タイピング（typing.js）、かきは 手書き（または キーボード） */
 'use strict';
 const $ = (s) => document.querySelector(s);
 const S = { norm: null };                 // handwriting.js の recognize が 見る お手本
@@ -18,21 +19,6 @@ function recognizeIn(set, strokes, limit) {
   return out;
 }
 
-/* ---------------- ひらがなの ゛゜小 ---------------- */
-const DAKU_FROM = 'かきくけこさしすせそたちつてとはひふへほ';
-const DAKU_TO = 'がぎぐげござじずぜぞだぢづでどばびぶべぼ';
-const HANDAKU_FROM = 'はひふへほ', HANDAKU_TO = 'ぱぴぷぺぽ';
-const SMALL_FROM = 'あいうえおつやゆよわ', SMALL_TO = 'ぁぃぅぇぉっゃゅょゎ';
-function modify(c, kind) {
-  const [from, to] = kind === 'daku' ? [DAKU_FROM, DAKU_TO] : kind === 'handaku' ? [HANDAKU_FROM, HANDAKU_TO] : [SMALL_FROM, SMALL_TO];
-  if (to.includes(c)) return from[to.indexOf(c)];
-  const pairs = [[DAKU_TO, DAKU_FROM], [HANDAKU_TO, HANDAKU_FROM], [SMALL_TO, SMALL_FROM]];
-  let base = c;
-  for (const [t, f] of pairs) if (t.includes(c)) base = f[t.indexOf(c)];
-  const i = from.indexOf(base);
-  return i < 0 ? c : to[i];
-}
-
 /* ---------------- 問題 ---------------- */
 function parse(line, type, set) {
   const [, pre, kanji, yomi, post] = line.match(/^(.*)\[(.+)\|(.+)\](.*)$/);
@@ -40,21 +26,105 @@ function parse(line, type, set) {
 }
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-const YOMI_BOXES = Math.max(...DRILL_SETS.flatMap((s) => s.yomi.map((l) => l.match(/\|(.+)\]/)[1].length)));
-const Q = { list: [], i: 0, results: [], cells: [], sel: 0, type: 'yomi', setId: null, retry: false };
+const Q = { list: [], i: 0, results: [], cells: [], sel: 0, type: 'yomi', setId: null, retry: false, input: 'hand', done: false,
+  romaji: '', tries: 0, guide: null };
 
-const chosenSets = () => (Q.setId === 'all' ? DRILL_SETS : DRILL_SETS.filter((s) => s.id === Q.setId));
-const questionsOf = (type) => chosenSets().flatMap((s) => s[type].map((l) => parse(l, type, s)));
+const gradeSets = () => DRILL_SETS.filter((s) => s.grade === Q.grade);
+const chosenSets = () => (Q.setId === `all${Q.grade}` ? gradeSets() : DRILL_SETS.filter((s) => s.id === Q.setId));
+const questionsOf = (type, sets = chosenSets()) => sets.flatMap((s) => s[type].map((l) => parse(l, type, s)));
 
 function makeList(type) {
+  if (type === 'yomi') {
+    if (Q.src === 'miss') return shuffle(yomiPool()).slice(0, Q.count);
+    if (Q.src === 'okuri') {          // 同じ 字の ことばは つづけて 出す
+      const list = [];
+      for (const g of shuffle(okuriGroups(chosenSets()))) {
+        if (list.length >= Q.count) break;
+        list.push(...shuffle(g));
+      }
+      return list;
+    }
+    return pickUnseen(yomiGroups(), Q.count);
+  }
   if (type !== 'mix') return shuffle(questionsOf(type)).slice(0, 10);
-  // まとめ：同じ 漢字の ことばが かさならないように、よみ9・かき9
-  const yomi = shuffle(questionsOf('yomi')).slice(0, 9);
-  const used = new Set(yomi.map((q) => q.kanji));
-  const rest = shuffle(questionsOf('kaki'));
-  const kaki = [...rest.filter((q) => !used.has(q.kanji)), ...rest.filter((q) => used.has(q.kanji))].slice(0, 9);
+  // まとめ：よみ9・かき9。組を 1つ えらんだ ときは、となりの 組も あわせて、同じ 漢字が かさならない ように する
+  let sets = chosenSets();
+  if (sets.length === 1) {
+    const all = gradeSets(), i = all.indexOf(sets[0]);
+    sets = [sets[0], all[i + 1] || all[i - 1]];
+  }
+  const yomi = shuffle(questionsOf('yomi', sets)).slice(0, 9);
+  const used = new Set(yomi.map((q) => q.key));
+  const rest = shuffle(questionsOf('kaki', sets));
+  const kaki = [...rest.filter((q) => !used.has(q.key)), ...rest.filter((q) => used.has(q.key))].slice(0, 9);
   return [...yomi, ...kaki];
 }
+// よみの 問題：ぶんしょう（DRILL_SETS）と、音よみ・訓よみの ことば（DRILL_WORDS）
+function wordsOf(sets) {
+  const chars = new Set(sets.flatMap((s) => [...s.kanji]));
+  return (DRILL_WORDS[Q.grade] || []).filter(([c]) => chars.has(c)).map(([c, word, yomi, tag]) => {
+    const alts = yomi.split('|');
+    return { type: 'yomi', pre: '', kanji: word, yomi: alts[0], alts, post: '', key: c, tag };
+  });
+}
+// 文の 中の ことば（もう一方の 音・訓で 出す 文。sentences.js）
+function sentencesOf(sets) {
+  const chars = new Set(sets.flatMap((s) => [...s.kanji]));
+  return (DRILL_SENTENCES[Q.grade] || []).filter(([c]) => chars.has(c)).map(([c, line, yomi, tag]) => {
+    const [, pre, kanji, post] = line.match(/^(.*)\[(.+)\](.*)$/);
+    const alts = yomi.split('|');
+    return { type: 'yomi', pre, kanji, yomi: alts[0], alts, post, key: c, tag };
+  });
+}
+// 送りがな：同じ 字で 送りがなの ちがう ことばが 2つ 以上 ある もの（生きる・生まれる…）
+function okuriGroups(sets) {
+  const groups = new Map();
+  for (const q of wordsOf(sets)) {
+    if (q.tag !== '訓' || q.kanji[0] !== q.key || !/^[ぁ-ん]+$/.test(q.kanji.slice(1))) continue;
+    if (!groups.has(q.key)) groups.set(q.key, []);
+    groups.get(q.key).push(q);
+  }
+  return [...groups.values()].filter((g) => g.length > 1);
+}
+// まちがい直し：よみで まちがえた 問題を 学年ごとに とっておく。1回目で 正しく 打てたら 消える
+const missList = () => store.get('drillMiss', []);
+const missOf = (grade) => missList().filter((m) => m.grade === grade).map((m) => m.q);
+function recordMiss(q, ok, first) {
+  const rest = missList().filter((m) => !(m.grade === Q.grade && idOf(m.q) === idOf(q)));
+  if (!ok) store.set('drillMiss', [{ grade: Q.grade, q }, ...rest].slice(0, 300));
+  else if (first) store.set('drillMiss', rest);
+}
+// 出題の もと。文の 問題を 先に、ことばだけの 問題は そのあと
+function yomiGroups() {
+  const sets = chosenSets();
+  if (Q.src === 'miss') return [missOf(Q.grade)];
+  if (Q.src === 'okuri') return [okuriGroups(sets).flat()];
+  const sentences = [...questionsOf('yomi', sets), ...sentencesOf(sets)];
+  if (Q.src === 'text') return [sentences];
+  const shown = new Set(sentences.map((q) => q.kanji));
+  const words = wordsOf(sets).filter((q) => !shown.has(q.kanji));
+  if (Q.src === 'all') return [sentences, words];
+  const tag = Q.src === 'on' ? '音' : '訓';
+  return [sentencesOf(sets).filter((q) => q.tag === tag), words.filter((q) => q.tag === tag)];
+}
+const yomiPool = () => yomiGroups().flat();
+// まだ 出していない 問題を 先に 出す（くりかえすと ぜんぶ 出る）
+const idOf = (q) => `${q.pre}[${q.kanji}]${q.post}`;
+function pickUnseen(groups, n) {
+  const pool = groups.flat();
+  const seen = new Set(store.get('drillSeen', []));
+  const list = groups.flatMap((g) => shuffle(g.filter((q) => !seen.has(idOf(q))))).slice(0, n);
+  if (list.length < n) {
+    pool.forEach((q) => seen.delete(idOf(q)));   // ひとまわり したら はじめから
+    const have = new Set(list.map(idOf));
+    list.push(...shuffle(pool.filter((q) => !have.has(idOf(q)))).slice(0, n - list.length));
+  }
+  list.forEach((q) => seen.add(idOf(q)));
+  store.set('drillSeen', [...seen]);
+  return shuffle(list);
+}
+const bestKey = () => `${Q.setId}:${Q.type}${Q.type === 'yomi' ? `:${Q.src}:${Q.count}` : ''}`;
+
 const passLine = (n) => (n === 18 ? 15 : Math.ceil(n * 0.8));
 
 function show(id) {
@@ -63,13 +133,32 @@ function show(id) {
   window.scrollTo(0, 0);
 }
 
+const MODE_INFO = {
+  yomi: 'ローマ字で 打つ テスト。8わりで 合かく。2かい まちがえると 指の 案内が 出るよ',
+  kaki: '漢字を 書く テスト。10もん・合かく8もん',
+  mix: 'よみ9もん（ローマ字）と かき9もん。合かく15もん',
+};
 function renderMenu() {
-  const sets = [...DRILL_SETS.map((s) => ({ id: s.id, label: s.kanji })), { id: 'all', label: 'ぜんぶから' }];
+  $('#grades').innerHTML = [1, 2, 3, 4, 5, 6].map((g) => `<button data-grade="${g}" aria-pressed="${g === Q.grade}">${g}年</button>`).join('');
+  const sets = [...gradeSets().map((s) => ({ id: s.id, label: s.kanji })), { id: `all${Q.grade}`, label: `${Q.grade}年 ぜんぶから` }];
+  // 学年を かえた ときは、その 学年の はじめの 組
+  if (!sets.some((s) => s.id === Q.setId)) Q.setId = sets[0].id;
   $('#sets').innerHTML = sets.map((s) => `<button data-set="${s.id}" aria-pressed="${s.id === Q.setId}">${s.label}</button>`).join('');
-  const best = store.get('drillBest', {});
-  const names = { yomi: 'よみ', kaki: 'かき', mix: 'まとめ' };
-  const b = Object.keys(names).filter((t) => best[`${Q.setId}:${t}`]).map((t) => `${names[t]} ${best[`${Q.setId}:${t}`]}`);
-  $('#best').textContent = b.length ? `いままでの いちばん：${b.join('　')}` : '';
+  $('#modes').querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.type === Q.type)));
+  $('#modeInfo').textContent = MODE_INFO[Q.type];
+  $('#yomiOpts').hidden = Q.type !== 'yomi';
+  $('#srcs').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.src === Q.src)));
+  $('#counts').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.count === Q.count)));
+  const best = Q.src === 'miss' && Q.type === 'yomi' ? null : store.get('drillBest', {})[bestKey()];
+  const info = [];
+  const count = Q.type === 'yomi' ? yomiPool().length : 1;
+  if (Q.type === 'yomi') {
+    info.push(Q.src === 'miss' ? (count ? `${Q.grade}年の まちがえた 問題：${count}もん` : `${Q.grade}年の まちがえた 問題は まだ ないよ`)
+      : count ? `この はんいの よみ問題：${count}もん` : 'この 組には ないよ。「ぜんぶから」を えらんでね');
+  }
+  $('#startBtn').disabled = !count;
+  if (best) info.push(`いままでの いちばん：${best}`);
+  $('#best').textContent = info.join('　');
 }
 
 function start(type, list) {
@@ -81,41 +170,48 @@ function start(type, list) {
 }
 
 /* ---------------- 1もん ---------------- */
+const isYomi = () => Q.list[Q.i].type === 'yomi';
+
 function renderQuestion() {
   const q = Q.list[Q.i];
   const yomi = q.type === 'yomi';
   $('#progress').textContent = `${Q.i + 1} / ${Q.list.length} もん`;
-  $('#task').textContent = yomi ? '線の ことばの よみを ひらがなで 書こう（左の マスから）' : '線の ことばを 漢字で 書こう';
+  const okuri = yomi && Q.src === 'okuri' && Q.type === 'yomi';
+  $('#task').textContent = okuri ? `送りがなを よく見て「${q.key}」の よみを 打とう`
+    : yomi ? `線の ことば${q.tag ? `（${q.tag}よみ）` : ''}の よみを ローマ字で 打とう` : '線の ことばを 漢字で 書こう';
   const s = $('#sentence');
   s.textContent = '';
   const u = document.createElement('u');
   u.textContent = yomi ? q.kanji : q.yomi;
   s.append(q.pre, u, q.post);
-  // かき：字の 数だけ。よみ：長さが ヒントに ならないように いつも 同じ 数（いちばん 長い こたえに 合わせる）
-  const key = Q.input === 'key';
-  const n = key ? 0 : yomi ? YOMI_BOXES : [...q.kanji].length;
+  const key = !yomi && Q.input === 'key';
+  Q.cells.forEach((c) => clearTimeout(c.timer));
+  Q.cells = []; Q.sel = 0; Q.done = false; Q.romaji = ''; Q.tries = 0; Q.guide = null;
   const box = $('#boxes');
   box.textContent = '';
-  box.hidden = key;
+  box.hidden = yomi || key;
+  $('#inputMode').hidden = yomi;
   $('#keyArea').hidden = !key;
-  Q.cells.forEach((c) => clearTimeout(c.timer));
-  Q.cells = [];
-  Q.done = false;
-  for (let i = 0; i < n; i++) Q.cells.push(makeCell(box, i, yomi ? null : [...q.kanji][i]));
-  Q.sel = 0;
+  $('#romaArea').hidden = !yomi;
+  $('#mods').hidden = yomi || key;
   $('#result').hidden = true;
-  $('#tools').hidden = key;
   $('#check').hidden = false;
   $('#next').hidden = true;
   $('#fix').hidden = true;
-  if (key) {
+  if (yomi) {
+    $('#romaHelp').hidden = false;
+    renderTyping();
+  } else if (key) {
     const input = $('#keyInput');
     input.value = '';
     input.readOnly = false;
-    $('#keyHelp').textContent = yomi ? 'ひらがなで 入れて Enter（ローマ字でも OK）' : '漢字に へんかんして、もういちど Enter';
     $('#check').disabled = true;
     input.focus({ preventScroll: true });
-  } else { renderCells(); fitBoxes(); }
+  } else {
+    [...q.kanji].forEach((ch, i) => Q.cells.push(makeCell(box, i, ch)));
+    renderCells();
+    fitBoxes();
+  }
 }
 
 // 手書きの マスは、画面に 入る いちばん 大きい 大きさに する
@@ -139,13 +235,8 @@ function fitBoxes() {
   box.style.maxWidth = `${best.cols * size + (best.cols - 1) * gap + 8}px`;
 }
 
-/* ---------------- 外つけキーボード ---------------- */
-const toHira = (s) => s.normalize('NFKC').replace(/\s/g, '').replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
-function keyAnswer(type) {
-  const v = toHira($('#keyInput').value);
-  if (type !== 'yomi') return $('#keyInput').value.replace(/\s/g, '');
-  return romaToHira(v.toLowerCase()).replace(/n$/, 'ん');
-}
+/* ---------------- かき：外つけキーボード ---------------- */
+const keyAnswer = () => $('#keyInput').value.replace(/\s/g, '');
 
 function setInput(mode) {
   Q.input = mode === 'key' ? 'key' : 'hand';
@@ -178,40 +269,22 @@ function makeCell(box, i, expected) {
   return cell;
 }
 
-// 書いた大きさ（小さく 書いた や・ゆ・よ・つ を 小さい字に する）
-function sizeOf(cell) {
-  const p = cell.pad.strokes.flat();
-  if (!p.length) return 0;
-  const xs = p.map((a) => a[0]), ys = p.map((a) => a[1]);
-  return Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
-}
 function read(cell) {
   clearTimeout(cell.timer); cell.timer = null;
   if (!cell.dirty || Q.done) return;
   cell.dirty = false;
   cell.cands = cell.pad.strokes.length ? recognizeIn(cell.set, cell.pad.strokes, 6) : [];
-  let c = cell.cands[0] || '';
-  if (cell.isKana && c && 'やゆよつ'.includes(c) && Q.cells.indexOf(cell) > 0) {
-    const biggest = Math.max(0, ...Q.cells.filter((x) => x !== cell && x.pad.strokes.length).map(sizeOf));
-    if (sizeOf(cell) < biggest * 0.6) c = modify(c, 'small');
-  }
-  cell.char = c;
+  cell.char = cell.cands[0] || '';
   renderCells();
 }
 
 function renderCells() {
-  const yomi = Q.list[Q.i].type === 'yomi';
   Q.cells.forEach((c, i) => {
     c.el.classList.toggle('active', !Q.done && i === Q.sel);
-    // かきの テストは、こたえあわせまで よみとった 字を 見せない（こたえの ヒントに しない）
-    c.el.querySelector('.d-read').textContent = yomi || Q.done ? c.char : '';
+    // こたえあわせまで よみとった 字を 見せない（こたえの ヒントに しない）
+    c.el.querySelector('.d-read').textContent = Q.done ? c.char : '';
   });
-  const c = Q.cells[Q.sel];
-  $('#cands').innerHTML = yomi ? c.cands.map((k) => `<button data-k="${k}" class="${k === c.char ? 'first' : ''}">${k}</button>`).join('') : '';
-  $('#mods').querySelectorAll('button').forEach((b) => {
-    b.hidden = !yomi && b.dataset.mod !== 'clear';
-    b.disabled = b.dataset.mod === 'clear' ? !c.pad.strokes.length : !c.char;
-  });
+  $('#erase').disabled = !Q.cells[Q.sel].pad.strokes.length;
   $('#check').disabled = !Q.cells.some((x) => x.pad.strokes.length);
 }
 
@@ -225,13 +298,14 @@ function cellOk(c) {
 
 function check() {
   if (Q.done) return;
+  if (isYomi()) { checkTyping(); return; }
   const key = Q.input === 'key';
-  if (key && !keyAnswer(Q.list[Q.i].type)) return;
+  if (key && !keyAnswer()) return;
   Q.cells.forEach(read);
+  if (!key && !Q.cells.some((c) => c.pad.strokes.length)) return;
   const q = Q.list[Q.i];
   let ok;
-  if (key) { ok = keyAnswer(q.type) === (q.type === 'yomi' ? q.yomi : q.kanji); $('#keyInput').readOnly = true; }
-  else if (q.type === 'yomi') ok = Q.cells.map((c) => c.char).join('') === q.yomi;
+  if (key) { ok = keyAnswer() === q.kanji; $('#keyInput').readOnly = true; }
   else {
     Q.cells.forEach((c) => {
       // 送りがなは、お手本が 3番目までに あれば その字と みなす
@@ -241,15 +315,20 @@ function check() {
     });
     ok = Q.cells.every(cellOk);
   }
+  finishQuestion(ok);
+  if (!key) renderCells();
+}
+
+function finishQuestion(ok) {
   Q.done = true;
   Q.cells.forEach((c) => { c.pad.disabled = true; });
   Q.results[Q.i] = ok;
-  if (!key) renderCells();
-  $('#tools').hidden = true;
+  if (isYomi()) recordMiss(Q.list[Q.i], ok, !Q.tries);
+  $('#mods').hidden = true;
   $('#check').hidden = true;
   $('#next').hidden = false;
   showResult();
-  if (key) $('#next').focus({ preventScroll: true });
+  if (document.activeElement) document.activeElement.blur();
 }
 
 function showResult() {
@@ -259,7 +338,7 @@ function showResult() {
   r.innerHTML = `<div class="mark">${ok ? '⭕️' : '✖️'}</div><div>こたえ：<b></b></div>`;
   r.querySelector('b').textContent = q.type === 'yomi' ? q.yomi : q.kanji;
   // 読みとりの まちがいは、おうちの人や 本人が 直せる
-  $('#fix').hidden = false;
+  $('#fix').hidden = q.type === 'yomi';   // ローマ字は 判定が はっきり しているので 直せない
   $('#fix').textContent = ok ? '✖️ に なおす' : '⭕️ に なおす';
   $('#next').textContent = Q.i + 1 < Q.list.length ? 'つぎへ →' : 'けっかを 見る';
 }
@@ -288,9 +367,9 @@ function finish() {
   }
   $('#retry').hidden = !missed.length;
   $('#retry').onclick = () => start(Q.type, shuffle(missed));
-  if (!Q.retry) {
+  if (!Q.retry && !(Q.type === 'yomi' && Q.src === 'miss')) {
     const best = store.get('drillBest', {});
-    const key = `${Q.setId}:${Q.type}`;
+    const key = bestKey();
     if (!best[key] || parseInt(best[key], 10) < got) store.set('drillBest', { ...best, [key]: `${got}/${n}` });
   }
 }
@@ -308,46 +387,63 @@ async function main() {
     return;
   }
   document.body.classList.toggle('lefty', LS.get('leftHanded') === '1');
-  Q.setId = store.get('drillSet', DRILL_SETS[0].id);
+  // はじめは、つかう人の 学年（中学生は 6年、きまって いなければ 2年）
+  Q.grade = Math.min(6, +LS.get('drillGrade') || Profiles.current.grade || 2);
+  Q.setId = store.get('drillSet', '');
+  Q.src = ['all', 'on', 'kun', 'text', 'okuri', 'miss'].includes(LS.get('drillSrc')) ? LS.get('drillSrc') : 'text';
+  Q.count = [10, 20, 30].includes(+LS.get('drillCount')) ? +LS.get('drillCount') : 10;
   setInput(LS.get('drillInput'));
+  Q.type = MODE_INFO[LS.get('drillMode')] ? LS.get('drillMode') : 'yomi';
   $('#loading').hidden = true;
   renderMenu();
   show('menuView');
 
+  $('#grades').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    Q.grade = +b.dataset.grade; LS.set('drillGrade', String(Q.grade)); renderMenu();
+  };
+  $('#srcs').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    Q.src = b.dataset.src; LS.set('drillSrc', Q.src); renderMenu();
+  };
+  $('#counts').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    Q.count = +b.dataset.count; LS.set('drillCount', String(Q.count)); renderMenu();
+  };
   $('#sets').onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
     Q.setId = b.dataset.set; store.set('drillSet', Q.setId); renderMenu();
   };
-  document.querySelector('.d-types').onclick = (e) => { const b = e.target.closest('button'); if (b) start(b.dataset.type); };
-  $('#cands').onclick = (e) => {
+  $('#modes').onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    Q.cells[Q.sel].char = b.dataset.k; renderCells();
+    Q.type = b.dataset.type; LS.set('drillMode', Q.type); renderMenu();
   };
-  $('#mods').onclick = (e) => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    const c = Q.cells[Q.sel];
-    if (b.dataset.mod === 'clear') { c.pad.clear(false); return; }
-    read(c);
-    c.char = modify(c.char, b.dataset.mod); renderCells();
-  };
+  $('#startBtn').onclick = () => { $('#startBtn').blur(); start(Q.type); };
+  $('#erase').onclick = () => Q.cells[Q.sel].pad.clear(false);
   $('#check').onclick = check;
-  $('#keyInput').oninput = () => { $('#check').disabled = !$('#keyInput').value.trim(); };
+  $('#keyInput').oninput = () => { $('#check').disabled = !keyAnswer(); };
   $('#keyInput').onkeydown = (e) => {
     // 漢字へんかんの かくていの Enter では こたえあわせ しない
     if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.repeat) return;
     e.preventDefault();
+    e.stopPropagation();
     check();
   };
   $('#inputMode').onclick = (e) => {
     const b = e.target.closest('button');
-    if (!b || b.dataset.input === Q.input) return;
+    if (!b) return;
+    b.blur();
+    if (b.dataset.input === Q.input) return;
     setInput(b.dataset.input);
     // こたえあわせの あとは、つぎの もんだいから 切り替わる
-    if (!$('#quizView').hidden && !Q.done) renderQuestion();
+    if (!Q.done) renderQuestion();
   };
+  setupTyping();
   window.addEventListener('resize', fitBoxes);
   $('#fix').onclick = () => { Q.results[Q.i] = !Q.results[Q.i]; showResult(); };
   $('#next').onclick = () => { if (++Q.i < Q.list.length) renderQuestion(); else finish(); };

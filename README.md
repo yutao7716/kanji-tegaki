@@ -70,4 +70,6 @@ python3 -m http.server 8000
 
 ## テストたいさく（drill/）
 
-学校の テストと 同じ 形の よみ・かき・まとめ 問題。問題文は drill/questions.js（このアプリ用に 作った 文）。
+学校の テストと 同じ 形の よみ・かき・まとめ 問題。問題文は drill/questions.js（2年の 7組）と drill/questions-grade.js（1〜6年の 学年別）（このアプリ用に 作った 文）。
+
+よみは、ぶんしょう（drill/sentences.js は もう一方の 音・訓で 出す 文）・音よみ・訓よみ・送りがな・まちがい直し から えらべます。ことばの 問題（drill/readings.js）は 辞書データから 自動で 作成（data/LICENSE-DATA.md）。

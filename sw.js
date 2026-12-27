@@ -1,6 +1,6 @@
 // オフラインでも使えるように、ファイルを キャッシュする
-const VERSION = 'kanji-v12';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'handwriting.js', 'helpers.js', 'common.js', 'profiles.js', 'more.js', 'drill/', 'drill/index.html', 'drill/drill.css', 'drill/app.js', 'drill/questions.js', 'data/kana-strokes.json', 'data/furigana.json', 'data/special.json', 'manifest.webmanifest',
+const VERSION = 'kanji-v14';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'handwriting.js', 'helpers.js', 'common.js', 'profiles.js', 'more.js', 'drill/', 'drill/index.html', 'drill/drill.css', 'drill/app.js', 'drill/questions.js', 'drill/typing.js', 'drill/readings.js', 'drill/sentences.js', 'drill/questions-grade.js', 'data/kana-strokes.json', 'data/furigana.json', 'data/special.json', 'manifest.webmanifest',
   'data/kanji.json', 'data/strokes.json', 'data/extras.json',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', (e) => {

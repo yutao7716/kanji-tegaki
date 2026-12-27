@@ -2,7 +2,7 @@
  * 1人目（id=1）は これまでの 保存キーを そのまま つかうので、前の きろくは 引きつがれる。
  * 2人目からは「p2:history」のように 分けて 保存する。どの アプリ よりも 先に 読みこむ。 */
 'use strict';
-const PROFILE_KEYS = ['history', 'favorites', 'review', 'stats', 'days', 'standardExplanation', 'testGrade', 'leftHanded', 'yomiMaxGrade', 'yomiInputMode', 'drillSet', 'drillBest', 'drillInput'];
+const PROFILE_KEYS = ['history', 'favorites', 'review', 'stats', 'days', 'standardExplanation', 'testGrade', 'leftHanded', 'yomiMaxGrade', 'yomiInputMode', 'drillSet', 'drillBest', 'drillInput', 'drillMode', 'drillGrade', 'drillSrc', 'drillCount', 'drillSeen', 'drillMiss'];
 const PROFILE_MAX = 6;
 
 const Profiles = {

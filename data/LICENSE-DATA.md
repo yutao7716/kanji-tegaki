@@ -23,6 +23,8 @@ https://creativecommons.org/licenses/by-sa/3.0/deed.ja
 https://creativecommons.org/licenses/by-sa/4.0/deed.ja
 https://www.edrdg.org/edrdg/licence.html
 
+`drill/readings.js`（テストたいさくの 音読み・訓読み問題）は、`kanji.json` の読み（KANJIDIC2 と照合）と `words.json`（JMdict）から自動で作成したもので、**CC BY-SA 4.0** で提供します。
+
 `furigana.json`（「ふつう」の説明のふりがな）は、このプロジェクトで作成したものです（CC BY-SA 3.0）。
 
 `special.json`（特別な読み）は、常用漢字表の付表の語と、広く使われる読み5語をまとめたものです。

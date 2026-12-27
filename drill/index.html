@@ -14,42 +14,54 @@
 <header class="d-head">
   <a class="pill blue" href="../">← じしょへ</a>
   <h1>テストたいさく</h1>
-  <div class="d-input" id="inputMode" role="group" aria-label="こたえの 入れかた">
-    <button data-input="hand">✍️ てがき</button><button data-input="key">⌨️ キーボード</button>
-  </div>
   <button class="pill blue" id="toMenu" hidden>もんだいを えらぶ</button>
 </header>
 <div id="loading" class="d-note">よみこみちゅう…</div>
 
 <section id="menuView" hidden>
+  <div class="d-modes" id="modes" role="tablist" aria-label="テストの しゅるい">
+    <button role="tab" data-type="yomi">📖 よみもんだい</button>
+    <button role="tab" data-type="kaki">✏️ かきもんだい</button>
+    <button role="tab" data-type="mix">💯 まとめテスト</button>
+  </div>
+  <p class="d-note" id="modeInfo"></p>
+  <div id="yomiOpts">
+    <div class="d-choice" id="srcs" aria-label="よみの 問題の しゅるい">
+      <button data-src="text">ぶんしょう</button><button data-src="on">音よみ</button><button data-src="kun">訓よみ</button><button data-src="okuri">送りがな</button><button data-src="miss">まちがい直し</button><button data-src="all">ぜんぶ まぜる</button>
+    </div>
+    <div class="d-choice" id="counts" aria-label="もんだいの 数">
+      <button data-count="10">10もん</button><button data-count="20">20もん</button><button data-count="30">30もん</button>
+    </div>
+  </div>
+  <h2>何年生の 漢字？</h2>
+  <div class="d-grades" id="grades"></div>
   <h2>どの 漢字を れんしゅうする？</h2>
   <div class="d-sets" id="sets"></div>
-  <h2>どの テストに する？</h2>
-  <div class="d-types">
-    <button class="big green" data-type="yomi">📖 よみもんだい<small>10もん・合かく8もん</small></button>
-    <button class="big blue" data-type="kaki">✏️ かきもんだい<small>10もん・合かく8もん</small></button>
-    <button class="big orange" data-type="mix">💯 まとめテスト<small id="mixInfo">よみ9・かき9・合かく15もん</small></button>
-  </div>
+  <div class="btn-row d-actions"><button class="big green" id="startBtn">はじめる</button></div>
   <p class="d-note" id="best"></p>
 </section>
 
 <section id="quizView" hidden>
   <p class="d-task"><span id="progress"></span>　<span id="task"></span></p>
+  <div class="d-input" id="inputMode" role="group" aria-label="こたえの 入れかた">
+    <button data-input="hand">✍️ てがき</button><button data-input="key">⌨️ キーボード</button>
+  </div>
   <p class="d-sentence" id="sentence"></p>
   <div class="d-boxes" id="boxes"></div>
   <div class="d-key" id="keyArea" hidden>
     <input id="keyInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="こたえ">
-    <p class="d-note" id="keyHelp"></p>
+    <p class="d-note">漢字に へんかんして、もういちど Enter</p>
+  </div>
+  <div class="d-roma" id="romaArea" hidden>
+    <p class="d-typed" id="typed" aria-live="polite"></p>
+    <p class="d-keys" id="keys"></p>
+    <p class="d-note" id="romaHelp">ローマ字で 打って Enter</p>
+    <p class="d-finger" id="finger"></p>
+    <div class="kb" id="kb"></div>
   </div>
   <div class="d-bottom">
-    <div class="d-tools" id="tools">
-      <div class="d-cands" id="cands"></div>
-      <div class="d-mods" id="mods">
-        <button class="pill blue" data-mod="daku">゛</button>
-        <button class="pill blue" data-mod="handaku">゜</button>
-        <button class="pill blue" data-mod="small">小さく</button>
-        <button class="pill orange" data-mod="clear">このマスを けす</button>
-      </div>
+    <div class="d-mods" id="mods">
+      <button class="pill orange" id="erase">このマスを けす</button>
     </div>
     <div class="d-result" id="result" role="status" hidden></div>
     <div class="btn-row d-actions">
@@ -74,6 +86,10 @@
 <script src="../helpers.js"></script>
 <script src="../handwriting.js"></script>
 <script src="questions.js"></script>
+<script src="questions-grade.js"></script>
+<script src="readings.js"></script>
+<script src="sentences.js"></script>
+<script src="typing.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

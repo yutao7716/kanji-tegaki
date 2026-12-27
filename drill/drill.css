@@ -5,13 +5,17 @@ body.drill { height: auto; min-height: 100vh; padding: max(6px, env(safe-area-in
 .d-head h1 { margin: 0; flex: 1; font-size: clamp(1.2rem, 4vw, 1.8rem); white-space: nowrap; }
 .d-head a { text-decoration: none; }
 .drill h2 { font-size: 1.1rem; margin: 18px 0 8px; }
-.d-sets { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
-.d-sets button { border: 3px solid var(--line); background: var(--card); border-radius: 14px; padding: 10px 4px; font-family: var(--kanji-font); font-size: 1.5rem; letter-spacing: 0.08em; }
+.d-grades { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.d-grades button { border: 3px solid var(--line); background: var(--card); border-radius: 12px; padding: 10px 0; font-weight: 700; font-size: 1.15rem; }
+.d-grades button[aria-pressed="true"] { border-color: var(--orange); background: var(--orange); color: #fff; }
+.d-sets { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.d-sets button { border: 3px solid var(--line); background: var(--card); border-radius: 12px; padding: 8px 6px; font-family: var(--kanji-font); font-size: 1.3rem; letter-spacing: 0.04em; line-height: 1.4; }
 .d-sets button[aria-pressed="true"] { border-color: var(--green); background: #e6f4ea; }
-.d-types { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
-.d-types small { display: block; font-size: 0.85rem; font-weight: 400; margin-top: 4px; }
+.d-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.d-modes button { border: 3px solid var(--line); background: var(--card); border-radius: 14px; padding: 14px 4px; font-weight: 700; font-size: clamp(0.9rem, 3vw, 1.3rem); }
+.d-modes button[aria-selected="true"] { background: var(--green); border-color: var(--green); color: #fff; }
 .d-note { color: var(--sub); text-align: center; }
-.d-input { display: flex; border: 2px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--card); }
+.drill .d-input { display: flex; width: max-content; margin-bottom: 4px; border: 2px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--card); }
 .d-input button { border: none; background: none; padding: 8px 12px; font-weight: 700; }
 .d-input button[aria-pressed="true"] { background: var(--green); color: #fff; }
 .d-task { text-align: center; font-weight: 700; margin: 6px 0 0; color: var(--sub); }
@@ -27,9 +31,6 @@ body.drill { height: auto; min-height: 100vh; padding: max(6px, env(safe-area-in
 .d-tools { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .d-key { text-align: center; }
 .d-key input { width: min(100%, 520px); font-size: 2.6rem; text-align: center; padding: 10px; border: 3px solid var(--blue); border-radius: 16px; font-family: var(--kanji-font); background: var(--card); color: var(--ink); }
-.d-cands { display: flex; gap: 8px; min-height: 44px; flex-wrap: wrap; justify-content: center; }
-.d-cands button { width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); font-size: 1.6rem; font-family: var(--kanji-font); }
-.d-cands button.first { border-color: var(--blue); background: #e8f0fe; }
 .d-mods { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .d-result { display: flex; justify-content: center; align-items: center; gap: 16px; font-size: 1.3rem; }
 .d-result b { font-family: var(--kanji-font); font-size: 2.2rem; }
@@ -40,3 +41,36 @@ body.drill { height: auto; min-height: 100vh; padding: max(6px, env(safe-area-in
 .d-score { text-align: center; font-size: 2.6rem; font-weight: 700; margin-bottom: 0; }
 .d-pass { text-align: center; font-size: 1.5rem; }
 .d-miss { font-size: 1.2rem; font-family: var(--kanji-font); line-height: 2; max-width: 640px; }
+
+.d-roma { text-align: center; }
+.d-typed { font-family: var(--kanji-font); font-size: 2.8rem; margin: 0 auto; min-height: 4.6rem; width: min(100%, 520px); padding: 4px 10px; border: 3px solid var(--blue); border-radius: 16px; background: var(--card); }
+.d-typed.shake { animation: shake 0.25s; border-color: var(--red); }
+@keyframes shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+.d-typed span { color: #b9b2a0; }
+.d-typed span.done { color: var(--ink); }
+.d-typed span.cur { border-bottom: 5px solid var(--orange); }
+.d-keys { font: 700 1.8rem/1.6 ui-monospace, Menlo, monospace; letter-spacing: 0.12em; margin: 4px 0 0; color: #b9b2a0; }
+.d-keys b { color: var(--ink); }
+.d-keys i { font-style: normal; color: var(--orange); border-bottom: 4px solid var(--orange); }
+.d-roma .d-note { margin: 4px 0; }
+.d-finger { margin: 0 0 4px; min-height: 2em; color: var(--sub); }
+.d-finger .wrong { color: var(--red); font-weight: 800; margin-right: 10px; }
+.d-finger b { color: var(--ink); }
+/* キーボード（英単語アプリの タイピングと 同じ 指の 色） */
+.kb { container-type: inline-size; display: flex; flex-direction: column; gap: 5px; align-items: center; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.kb .row { display: flex; gap: min(6px, 0.8cqw); }
+.kb .k { width: min(52px, 8.4cqw); height: 46px; padding: 0; border-radius: 8px; display: grid; place-items: center; font: 600 1.05rem Arial, sans-serif; border: 1px solid rgba(0, 0, 0, 0.1); position: relative; touch-action: manipulation; background: #f1f3f5; }
+.kb .k.wide { width: min(90px, 13cqw); }
+.kb.guide .lp { background: #f6c1c1; } .kb.guide .lr { background: #f9d9a8; } .kb.guide .lm { background: #fbeea0; } .kb.guide .li { background: #c9eeb4; }
+.kb.guide .ri { background: #b6e3f2; } .kb.guide .rm { background: #c9cdf7; } .kb.guide .rr { background: #e3c6f2; } .kb.guide .rp { background: #f4c6de; }
+.kb .k.home::after { content: ""; position: absolute; bottom: 6px; width: 10px; height: 2px; background: #6a7680; }
+.kb .k.next { outline: 4px solid var(--orange); outline-offset: 1px; font-weight: 800; transform: translateY(-2px); }
+.kb .k:active { filter: brightness(0.85); }
+@media (max-height: 640px) { .kb .k { height: 38px; } .d-typed { font-size: 2.2rem; min-height: 3.6rem; } .d-keys { font-size: 1.4rem; } .d-finger { min-height: 1.6em; } }
+#menuView .d-actions { position: sticky; bottom: 0; padding: 8px 0; margin-top: 4px; background: var(--bg); }
+.drill .d-boxes { margin-left: auto; margin-right: auto; }
+.drill .d-input { margin-left: auto; margin-right: auto; }
+.d-choice { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+.d-choice button { border: 3px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 16px; font-weight: 700; }
+.d-choice button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: #fff; }
+.d-start:disabled, #startBtn:disabled { opacity: .45; }
