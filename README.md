@@ -26,6 +26,7 @@ iPad・スマホ・パソコンのブラウザで、インストールせずに�
 | 場所 | 内容 |
 |---|---|
 | `index.html` `app.js` `style.css` `sw.js` | Web版（GitHub Pages でそのまま公開） |
+| `handwriting.js` | 手書きの認識と、手書きマス（てがき版・よみ版 共通） |
 | `yomi/` | よみ（ひらがな）で さがす版（Web版。`data/` を共通で使う） |
 | `data/` | 辞書・書き順・熟語データ（Web版用） |
 | `ios/` | iPad版（Swift / SwiftUI の Xcode プロジェクト） |

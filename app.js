@@ -29,6 +29,10 @@ const Settings = {
   get standard() { try { return localStorage.getItem('standardExplanation') === '1'; } catch { return false; } },
   set standard(v) { try { localStorage.setItem('standardExplanation', v ? '1' : '0'); } catch { /* 保存できない環境 */ } },
 };
+Object.defineProperty(Settings, 'testGrade', {
+  get() { try { return +(localStorage.getItem('testGrade') || 1); } catch { return 1; } },
+  set(v) { try { localStorage.setItem('testGrade', String(v)); } catch { /* 保存できない環境 */ } },
+});
 const meaningOf = (x) => (Settings.standard ? (x.meaningStd || x.meaning) : x.meaning);
 
 /* ---------------- 学年 ---------------- */
@@ -36,169 +40,7 @@ const GRADES = [1, 2, 3, 4, 5, 6, 7];
 const gradeLabel = (g) => (g >= 7 ? '中学・高校' : `${g}ねんせい`);
 const gradeShort = (g) => (g >= 7 ? '中・高' : `${g}年`);
 
-/* ---------------- 認識 ---------------- */
-const N = 16;
-const dist2 = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
-
-function normalize(strokes) {
-  const all = strokes.flat();
-  const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
-  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-  const sc = Math.max(maxX - minX, maxY - minY, 0.001);
-  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
-  return strokes.map((s) => s.map((p) => [(p[0] - cx) / sc, (p[1] - cy) / sc]));
-}
-
-function resample(s) {
-  if (s.length < 2) return Array(N).fill(s[0] || [0, 0]);
-  const cum = [0];
-  for (let i = 1; i < s.length; i++) cum.push(cum[i - 1] + dist2(s[i], s[i - 1]));
-  const total = cum[cum.length - 1];
-  if (total === 0) return Array(N).fill(s[0]);
-  const out = [];
-  let j = 0;
-  for (let i = 0; i < N; i++) {
-    const t = (total * i) / (N - 1);
-    while (j < s.length - 2 && cum[j + 1] < t) j++;
-    const seg = cum[j + 1] - cum[j];
-    const r = seg === 0 ? 0 : (t - cum[j]) / seg;
-    out.push([s[j][0] + (s[j + 1][0] - s[j][0]) * r, s[j][1] + (s[j + 1][1] - s[j][1]) * r]);
-  }
-  return out;
-}
-
-function strokeDist(a, b) {
-  const n = Math.min(a.length, b.length);
-  let sum = 0;
-  for (let i = 0; i < n; i++) sum += dist2(a[i], b[i]);
-  return sum / n;
-}
-
-function hungarian(c) {
-  const n = c.length, INF = 1e9;
-  const u = new Array(n + 1).fill(0), v = new Array(n + 1).fill(0);
-  const p = new Array(n + 1).fill(0), way = new Array(n + 1).fill(0);
-  for (let i = 1; i <= n; i++) {
-    p[0] = i;
-    let j0 = 0;
-    const minv = new Array(n + 1).fill(INF), used = new Array(n + 1).fill(false);
-    do {
-      used[j0] = true;
-      const i0 = p[j0];
-      let delta = INF, j1 = 0;
-      for (let j = 1; j <= n; j++) {
-        if (used[j]) continue;
-        const cur = c[i0 - 1][j - 1] - u[i0] - v[j];
-        if (cur < minv[j]) { minv[j] = cur; way[j] = j0; }
-        if (minv[j] < delta) { delta = minv[j]; j1 = j; }
-      }
-      for (let j = 0; j <= n; j++) {
-        if (used[j]) { u[p[j]] += delta; v[j] -= delta; } else minv[j] -= delta;
-      }
-      j0 = j1;
-    } while (p[j0] !== 0);
-    do { const j1 = way[j0]; p[j0] = p[j1]; j0 = j1; } while (j0);
-  }
-  let total = 0;
-  for (let j = 1; j <= n; j++) total += c[p[j] - 1][j - 1];
-  return total;
-}
-
-function score(input, tmpl) {
-  const n = input.length, m = tmpl.length, k = Math.max(n, m);
-  const c = Array.from({ length: k }, () => new Array(k).fill(0.5));
-  for (let i = 0; i < n; i++) {
-    const rev = input[i].slice().reverse();
-    for (let j = 0; j < m; j++) {
-      c[i][j] = Math.min(strokeDist(input[i], tmpl[j]), strokeDist(rev, tmpl[j]) + 0.08) + Math.abs(i - j) * 0.02;
-    }
-  }
-  return hungarian(c) / k + 0.12 * Math.abs(n - m);
-}
-
-function recognize(strokes, limit = 8) {
-  if (!strokes.length) return [];
-  const input = normalize(strokes.map(resample));
-  const n = input.length, range = Math.max(3, Math.floor(n / 3));
-  let pool = Object.keys(S.norm).filter((k) => Math.abs(S.norm[k].length - n) <= range);
-  if (!pool.length) pool = Object.keys(S.norm);
-  return pool.map((k) => [k, score(input, S.norm[k])]).sort((a, b) => a[1] - b[1]).slice(0, limit).map((x) => x[0]);
-}
-
-/* ---------------- 手書きキャンバス ---------------- */
-class HandCanvas {
-  constructor(canvas, { onStrokeEnd, onChange } = {}) {
-    this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
-    this.strokes = [];      // 0〜1 の点列
-    this.current = null;
-    this.onStrokeEnd = onStrokeEnd;   // (points) => true なら のこす
-    this.onChange = onChange;
-    new ResizeObserver(() => this.resize()).observe(canvas);
-    canvas.addEventListener('pointerdown', (e) => this.down(e));
-    canvas.addEventListener('pointermove', (e) => this.move(e));
-    canvas.addEventListener('pointerup', (e) => this.up(e));
-    canvas.addEventListener('pointercancel', (e) => this.up(e));
-    canvas.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
-  }
-  resize() {
-    const r = this.canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    this.canvas.width = Math.round(r.width * dpr);
-    this.canvas.height = Math.round(r.height * dpr);
-    this.redraw();
-  }
-  pos(e) {
-    const r = this.canvas.getBoundingClientRect();
-    return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
-  }
-  down(e) {
-    if (this.disabled) return;
-    e.preventDefault();
-    this.canvas.setPointerCapture(e.pointerId);
-    this.current = [this.pos(e)];
-    this.redraw();
-  }
-  move(e) {
-    if (!this.current) return;
-    e.preventDefault();
-    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-    for (const ev of evs) this.current.push(this.pos(ev));
-    this.redraw();
-  }
-  up() {
-    if (!this.current) return;
-    const s = this.current;
-    this.current = null;
-    if (s.length === 1) s.push([s[0][0] + 0.001, s[0][1] + 0.001]);
-    const keep = this.onStrokeEnd ? this.onStrokeEnd(s) : true;
-    if (keep !== false) this.strokes.push(s);
-    this.redraw();
-    this.onChange && this.onChange(this.strokes);
-  }
-  clear() { this.strokes = []; this.current = null; this.redraw(); this.onChange && this.onChange(this.strokes); }
-  undo() { this.strokes.pop(); this.redraw(); this.onChange && this.onChange(this.strokes); }
-  redraw() {
-    const { ctx, canvas } = this;
-    const w = canvas.width, h = canvas.height;
-    ctx.clearRect(0, 0, w, h);
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#111';
-    ctx.lineWidth = Math.max(4, w * 0.035);
-    const all = this.current ? [...this.strokes, this.current] : this.strokes;
-    for (const s of all) {
-      ctx.beginPath();
-      ctx.moveTo(s[0][0] * w, s[0][1] * h);
-      for (let i = 1; i < s.length - 1; i++) {
-        const mx = (s[i][0] + s[i + 1][0]) / 2, my = (s[i][1] + s[i + 1][1]) / 2;
-        ctx.quadraticCurveTo(s[i][0] * w, s[i][1] * h, mx * w, my * h);
-      }
-      const last = s[s.length - 1];
-      ctx.lineTo(last[0] * w, last[1] * h);
-      ctx.stroke();
-    }
-  }
-}
+/* 手書きの 認識（recognize）と マス（HandCanvas）は handwriting.js */
 
 /* ---------------- SVG（お手本の線） ---------------- */
 function pathD(pts) {
@@ -266,7 +108,7 @@ function runRecognition() {
   S.candidates = recognize(strokes);
   renderCandidates();
   if (S.candidates.length) {
-    select(S.candidates[0]);
+    select(S.candidates[0], { auto: true });
     $('#message').textContent = 'ちがう ときは「これかな？」から えらんでね';
   }
 }
@@ -277,11 +119,21 @@ function renderCandidates() {
     .map((k) => `<button class="cand${k === S.selected ? ' selected' : ''}" data-k="${esc(k)}">${esc(k)}</button>`).join('');
 }
 
-function select(k) {
+// じどうで出た けっかは「かり」。書いている とちゅうの 字を りれきに 入れないよう、
+// えらぶ・カードを使う・マスを けす などの ときに はじめて きろくする
+let pendingRecord = null;
+function commitRecord() { if (pendingRecord) { Store.record(pendingRecord); pendingRecord = null; } }
+
+function select(k, { auto = false } = {}) {
   S.selected = k;
-  Store.record(k);
+  if (auto) pendingRecord = k; else { pendingRecord = null; Store.record(k); }
   renderCandidates();
   renderCard();
+}
+
+// たてに ならぶ 画面では カードまで うごかす
+function scrollToCard() {
+  if (window.matchMedia('(max-width: 600px), (max-aspect-ratio: 1/1)').matches) $('#candidatesBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function row(title, color, inner) {
@@ -300,6 +152,7 @@ function renderCard() {
   if (!e) { box.innerHTML = `<div class="card empty-card">この かんじは まだ じしょに のっていないよ。</div>`; return; }
   const info = S.info[k];
   const fav = Store.isFav(k);
+  const sameText = !e.meaningStd || e.meaningStd === e.meaning;   // 中学・高校の字は せつめいが 1つだけ
   const anto = S.antonyms[k] || [];
   const idioms = S.idiomMap[k] || [];
   const yoji = idioms.filter((i) => i.kind === 'yoji').slice(0, 3);
@@ -312,11 +165,11 @@ function renderCard() {
       <div class="kanji-box">${esc(k)}</div>
       <div class="head-right">
         <div class="meaning-head">
-          <div class="meaning"><span class="label bg-orange">いみ</span><span>${esc(meaningOf(e))}</span></div>
-          <div class="tabs mini" role="group" aria-label="せつめいの むずかしさ">
+          <div class="meaning"><span class="label bg-orange">いみ</span><span${Settings.standard || sameText ? '' : ' class="wakachi"'}>${esc(meaningOf(e))}</span></div>
+          ${sameText ? '' : `<div class="tabs mini" role="group" aria-label="せつめいの むずかしさ">
             <button class="tab${Settings.standard ? '' : ' active'}" data-level="easy">かんたん</button>
             <button class="tab${Settings.standard ? ' active' : ''}" data-level="std">ふつう</button>
-          </div>
+          </div>`}
         </div>
         <div class="badges">
           <span class="badge" style="background:rgba(246,196,69,.55)">${gradeLabel(e.grade)}</span>
@@ -325,6 +178,8 @@ function renderCard() {
         </div>
       </div>
     </div>
+    ${row('おんよみ', 'blue', chips(e.onyomi))}
+    ${row('くんよみ', 'green', chips(e.kunyomi))}
     <div class="actions">
       <button class="action blue" data-act="speak"><span class="ico">🔊</span>よみあげ</button>
       <button class="action orange" data-act="order"><span class="ico">▶️</span>かきじゅん</button>
@@ -332,8 +187,6 @@ function renderCard() {
       <button class="action yellow" data-act="fav"><span class="ico">${fav ? '★' : '☆'}</span>おきにいり</button>
     </div>
     <hr>
-    ${row('おんよみ', 'blue', chips(e.onyomi))}
-    ${row('くんよみ', 'green', chips(e.kunyomi))}
     ${e.examples.length ? row('つかいかた', 'purple', chips(e.examples)) : ''}
     ${e.synonyms.length ? row('にた ことば', 'pink', chips(e.synonyms)) : ''}
     ${anto.length ? row('はんたい', 'red', `<div class="chips">${anto.map((a) => `<button class="chip anto" data-k="${esc(a)}">${esc(a)}</button>`).join('')}</div>`) : ''}
@@ -345,6 +198,7 @@ function renderCard() {
 function onCardClick(ev) {
   const btn = ev.target.closest('button');
   if (!btn) return;
+  commitRecord();
   const k = S.selected;
   if (btn.dataset.k) { select(btn.dataset.k); return; }
   if (btn.dataset.level) { Settings.standard = btn.dataset.level === 'std'; renderCard(); return; }
@@ -478,7 +332,7 @@ async function stepOrder() {
 }
 
 /* ---------------- 練習・テスト ---------------- */
-const P = { kanji: null, mode: 'trace', done: 0, mistakes: 0, strokeMistakes: 0, pad: null, onNext: null, hintPath: null };
+const P = { kanji: null, mode: 'trace', done: 0, mistakes: 0, strokeMistakes: 0, hinted: false, gaveUp: false, pad: null, onNext: null, hintPath: null };
 
 function openPractice(k, mode, opts = {}) {
   P.kanji = k; P.mode = mode; P.onNext = opts.onNext || null;
@@ -491,7 +345,8 @@ function openPractice(k, mode, opts = {}) {
 }
 function practiceStrokes() { return S.raw[P.kanji] || []; }
 function restartPractice() {
-  P.done = 0; P.mistakes = 0; P.strokeMistakes = 0;
+  P.done = 0; P.mistakes = 0; P.strokeMistakes = 0; P.hinted = false; P.gaveUp = false;
+  $('#practiceHint').disabled = false; $('#practiceRestart').disabled = false;
   setFeedback('', true);
   $('#practiceTitle').textContent = P.onNext ? 'かきとり テスト' : (P.mode === 'trace' ? 'なぞって れんしゅう' : '見ないで かいてみよう');
   document.querySelectorAll('#practiceTabs .tab').forEach((t) => t.classList.toggle('active', t.dataset.mode === P.mode));
@@ -559,13 +414,34 @@ function judge(points) {
 function finishPractice() {
   P.pad.disabled = true;
   const o = $('#practiceDone');
-  o.innerHTML = `<div class="mark">${P.mistakes === 0 ? '💮' : '⭕️'}</div><div>${P.mistakes === 0 ? 'かんぺき！' : `できたね！（まちがい ${P.mistakes}かい）`}</div>`;
+  const perfect = P.mistakes === 0 && !P.hinted;
+  o.innerHTML = `<div class="mark">${perfect ? '💮' : '⭕️'}</div><div>${perfect ? 'かんぺき！' : P.mistakes ? `できたね！（まちがい ${P.mistakes}かい）` : 'ヒントを 見て できたね！'}</div>`;
+  $('#practiceHint').disabled = true;
   o.hidden = false;
   $('#practiceNext').textContent = 'つぎへ →';
 }
 
+// テストで「わからない」→ こたえと かきじゅんを 見せてから つぎへ
+async function showAnswer() {
+  const k = P.kanji, strokes = practiceStrokes();
+  P.gaveUp = true; P.pad.disabled = true; P.pad.clear();
+  $('#practiceHint').disabled = true; $('#practiceRestart').disabled = true;
+  $('#practiceNext').textContent = 'つぎへ →';
+  setFeedback('こたえは「' + k + '」だよ。かきじゅんを 見ておこう', true);
+  const svg = $('#practiceGuide');
+  svg.innerHTML = '';
+  const style = { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-width': '0.06' };
+  strokes.forEach((s) => svg.append(svgEl('path', { d: pathD(s), stroke: 'rgba(0,0,0,.12)', ...style })));
+  for (const s of strokes) {
+    if (!P.gaveUp || P.kanji !== k || !$('#dlgPractice').open) return;
+    const p = svgEl('path', { d: pathD(s), stroke: '#111', ...style });
+    svg.append(p);
+    await animateStroke(p, 350);
+  }
+}
+
 /* ---------------- 書き取りテスト ---------------- */
-const T = { grade: 1, questions: [], index: 0, results: [] };
+const T = { grade: Settings.testGrade, questions: [], index: 0, results: [] };
 function renderTestSetup() {
   $('#testBody').innerHTML = `
     <p class="sub">どの がくねんの かんじに する？</p>
@@ -588,7 +464,7 @@ function nextQuestion() {
   const e = T.questions[T.index];
   openPractice(e.kanji, 'test', {
     prompt: testPrompt(e),
-    onNext: () => { T.results.push([e.kanji, P.done >= practiceStrokes().length ? P.mistakes : -1]); T.index++; nextQuestion(); },
+    onNext: () => { T.results.push([e.kanji, P.gaveUp ? -1 : (P.mistakes || (P.hinted ? 1 : 0))]); T.index++; nextQuestion(); },
   });
 }
 function showTestResult() {
@@ -596,8 +472,9 @@ function showTestResult() {
   const perfect = T.results.filter((r) => r[1] === 0).length;
   $('#testBody').innerHTML = `
     <p class="prompt">${T.results.length}もん中 ${perfect}もん かんぺき！</p>
-    <div class="test-results">${T.results.map(([k, m]) => `<div><div class="k">${esc(k)}</div>${m === 0 ? '💮' : m > 0 ? '⭕️' : '🔺'}</div>`).join('')}</div>
-    <div class="btn-row"><button class="big orange" id="testAgain">もういちど</button><button class="big blue" id="testSetup">ほかの 学年</button></div>`;
+    <div class="test-results">${T.results.map(([k, m]) => `<button data-retry="${esc(k)}" aria-label="${esc(k)}を れんしゅうする"><span class="k">${esc(k)}</span>${m === 0 ? '💮' : m > 0 ? '⭕️' : '🔺'}</button>`).join('')}</div>
+    <p class="sub center">💮 かんぺき　⭕️ できた　🔺 わからなかった<br>かんじを おすと、なぞって れんしゅう できるよ</p>
+    <div class="btn-row"><button class="big orange" id="testAgain">つぎの 5もん</button><button class="big blue" id="testSetup">ほかの 学年</button></div>`;
   openDialog('#dlgTest');
 }
 
@@ -621,10 +498,11 @@ async function main() {
   mainPad = new HandCanvas($('#mainCanvas'), { onChange: onMainChange });
   P.pad = new HandCanvas($('#practiceCanvas'), { onStrokeEnd: judge });
 
-  $('#clearBtn').onclick = () => mainPad.clear();
+  $('#clearBtn').onclick = () => { commitRecord(); mainPad.clear(); };
+  window.addEventListener('pagehide', commitRecord);
   $('#undoBtn').onclick = () => mainPad.undo();
-  $('#searchBtn').onclick = runRecognition;
-  $('#candidates').onclick = (ev) => { const b = ev.target.closest('button'); if (b) select(b.dataset.k); };
+  $('#searchBtn').onclick = () => { runRecognition(); commitRecord(); scrollToCard(); };
+  $('#candidates').onclick = (ev) => { const b = ev.target.closest('button'); if (b) { select(b.dataset.k); scrollToCard(); } };
   $('#card').onclick = onCardClick;
 
   // メニュー
@@ -636,7 +514,7 @@ async function main() {
     if (!b) return;
     menu.hidden = true;
     if (b.dataset.open === 'search') { $('#readingInput').value = ''; renderSearch(); openDialog('#dlgSearch'); }
-    if (b.dataset.open === 'history') { historyTab = 'history'; renderHistory(); openDialog('#dlgHistory'); }
+    if (b.dataset.open === 'history') { commitRecord(); historyTab = 'history'; renderHistory(); openDialog('#dlgHistory'); }
     if (b.dataset.open === 'test') { renderTestSetup(); openDialog('#dlgTest'); }
     if (b.dataset.open === 'about') openDialog('#dlgAbout');
   };
@@ -659,15 +537,19 @@ async function main() {
   // 練習
   $('#practiceTabs').onclick = (ev) => { const b = ev.target.closest('button'); if (b) { P.mode = b.dataset.mode; restartPractice(); } };
   $('#practiceRestart').onclick = restartPractice;
-  $('#practiceHint').onclick = showHint;
-  $('#practiceNext').onclick = () => { if (P.onNext) P.onNext(); };
+  $('#practiceHint').onclick = () => { P.hinted = true; showHint(); };
+  $('#practiceNext').onclick = () => {
+    if (!P.onNext) return;
+    if (P.done < practiceStrokes().length && !P.gaveUp) showAnswer(); else P.onNext();
+  };
   $('#dlgPractice').addEventListener('close', () => { if (P.onNext && T.index < T.questions.length) { T.questions = []; } P.onNext = null; });
 
   // テスト
   $('#testBody').onclick = (ev) => {
     const b = ev.target.closest('button');
     if (!b) return;
-    if (b.dataset.g) { T.grade = +b.dataset.g; renderTestSetup(); }
+    if (b.dataset.g) { T.grade = Settings.testGrade = +b.dataset.g; renderTestSetup(); }
+    if (b.dataset.retry) openPractice(b.dataset.retry, 'trace');
     if (b.id === 'testStart' || b.id === 'testAgain') startTest();
     if (b.id === 'testSetup') renderTestSetup();
   };

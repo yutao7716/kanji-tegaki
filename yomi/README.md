@@ -17,6 +17,7 @@
 ## ファイル
 
 リポジトリ `kanji-tegaki` の `yomi/` フォルダに置いています。データ（`../data/`）とアイコン（`../icons/`）は、てがき版と共通のものを読みこみます。
+手書きの認識（`../handwriting.js`）も、てがき版と共通です。
 
 公開URL：https://yutao7716.github.io/kanji-tegaki/yomi/
 

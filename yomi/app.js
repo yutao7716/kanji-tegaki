@@ -34,6 +34,14 @@ Object.defineProperty(Settings, 'maxGrade', {
   get() { try { return +(localStorage.getItem('yomiMaxGrade') || 7); } catch { return 7; } },
   set(v) { try { localStorage.setItem('yomiMaxGrade', String(v)); } catch { /* 保存できない環境 */ } },
 });
+Object.defineProperty(Settings, 'inputMode', {
+  get() { try { return localStorage.getItem('yomiInputMode') || 'keys'; } catch { return 'keys'; } },
+  set(v) { try { localStorage.setItem('yomiInputMode', v); } catch { /* 保存できない環境 */ } },
+});
+Object.defineProperty(Settings, 'testGrade', {
+  get() { try { return +(localStorage.getItem('testGrade') || 1); } catch { return 1; } },
+  set(v) { try { localStorage.setItem('testGrade', String(v)); } catch { /* 保存できない環境 */ } },
+});
 const meaningOf = (x) => (Settings.standard ? (x.meaningStd || x.meaning) : x.meaning);
 
 /* ---------------- 学年 ---------------- */
@@ -41,118 +49,7 @@ const GRADES = [1, 2, 3, 4, 5, 6, 7];
 const gradeLabel = (g) => (g >= 7 ? '中学・高校' : `${g}ねんせい`);
 const gradeShort = (g) => (g >= 7 ? '中・高' : `${g}年`);
 
-/* ---------------- 認識 ---------------- */
-const N = 16;
-const dist2 = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
-
-function normalize(strokes) {
-  const all = strokes.flat();
-  const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
-  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-  const sc = Math.max(maxX - minX, maxY - minY, 0.001);
-  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
-  return strokes.map((s) => s.map((p) => [(p[0] - cx) / sc, (p[1] - cy) / sc]));
-}
-
-function resample(s) {
-  if (s.length < 2) return Array(N).fill(s[0] || [0, 0]);
-  const cum = [0];
-  for (let i = 1; i < s.length; i++) cum.push(cum[i - 1] + dist2(s[i], s[i - 1]));
-  const total = cum[cum.length - 1];
-  if (total === 0) return Array(N).fill(s[0]);
-  const out = [];
-  let j = 0;
-  for (let i = 0; i < N; i++) {
-    const t = (total * i) / (N - 1);
-    while (j < s.length - 2 && cum[j + 1] < t) j++;
-    const seg = cum[j + 1] - cum[j];
-    const r = seg === 0 ? 0 : (t - cum[j]) / seg;
-    out.push([s[j][0] + (s[j + 1][0] - s[j][0]) * r, s[j][1] + (s[j + 1][1] - s[j][1]) * r]);
-  }
-  return out;
-}
-
-function strokeDist(a, b) {
-  const n = Math.min(a.length, b.length);
-  let sum = 0;
-  for (let i = 0; i < n; i++) sum += dist2(a[i], b[i]);
-  return sum / n;
-}
-
-/* ---------------- 手書きキャンバス ---------------- */
-class HandCanvas {
-  constructor(canvas, { onStrokeEnd, onChange } = {}) {
-    this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
-    this.strokes = [];      // 0〜1 の点列
-    this.current = null;
-    this.onStrokeEnd = onStrokeEnd;   // (points) => true なら のこす
-    this.onChange = onChange;
-    new ResizeObserver(() => this.resize()).observe(canvas);
-    canvas.addEventListener('pointerdown', (e) => this.down(e));
-    canvas.addEventListener('pointermove', (e) => this.move(e));
-    canvas.addEventListener('pointerup', (e) => this.up(e));
-    canvas.addEventListener('pointercancel', (e) => this.up(e));
-    canvas.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
-  }
-  resize() {
-    const r = this.canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    this.canvas.width = Math.round(r.width * dpr);
-    this.canvas.height = Math.round(r.height * dpr);
-    this.redraw();
-  }
-  pos(e) {
-    const r = this.canvas.getBoundingClientRect();
-    return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
-  }
-  down(e) {
-    if (this.disabled) return;
-    e.preventDefault();
-    this.canvas.setPointerCapture(e.pointerId);
-    this.current = [this.pos(e)];
-    this.redraw();
-  }
-  move(e) {
-    if (!this.current) return;
-    e.preventDefault();
-    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-    for (const ev of evs) this.current.push(this.pos(ev));
-    this.redraw();
-  }
-  up() {
-    if (!this.current) return;
-    const s = this.current;
-    this.current = null;
-    if (s.length === 1) s.push([s[0][0] + 0.001, s[0][1] + 0.001]);
-    const keep = this.onStrokeEnd ? this.onStrokeEnd(s) : true;
-    if (keep !== false) this.strokes.push(s);
-    this.redraw();
-    this.onChange && this.onChange(this.strokes);
-  }
-  clear() { this.strokes = []; this.current = null; this.redraw(); this.onChange && this.onChange(this.strokes); }
-  undo() { this.strokes.pop(); this.redraw(); this.onChange && this.onChange(this.strokes); }
-  redraw() {
-    const { ctx, canvas } = this;
-    const w = canvas.width, h = canvas.height;
-    ctx.clearRect(0, 0, w, h);
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#111';
-    ctx.lineWidth = Math.max(4, w * 0.035);
-    const all = this.current ? [...this.strokes, this.current] : this.strokes;
-    for (const s of all) {
-      ctx.beginPath();
-      ctx.moveTo(s[0][0] * w, s[0][1] * h);
-      for (let i = 1; i < s.length - 1; i++) {
-        const mx = (s[i][0] + s[i + 1][0]) / 2, my = (s[i][1] + s[i + 1][1]) / 2;
-        ctx.quadraticCurveTo(s[i][0] * w, s[i][1] * h, mx * w, my * h);
-      }
-      const last = s[s.length - 1];
-      ctx.lineTo(last[0] * w, last[1] * h);
-      ctx.stroke();
-    }
-  }
-}
+/* 手書きの 認識（recognize）と マス（HandCanvas）は handwriting.js */
 
 /* ---------------- SVG（お手本の線） ---------------- */
 function pathD(pts) {
@@ -303,6 +200,52 @@ function searchWords(q) {
 }
 
 /* ---------------- メイン画面 ---------------- */
+// 「たべます」「はしった」→ 食べる・走る。うしろの かたちが かわった よみから もとの 漢字を さがす
+const ENDINGS = {
+  う: 'わいえおっ', く: 'かきけこい', ぐ: 'がぎげごい', す: 'さしせそ', つ: 'ちてとたっ', ぬ: 'なにねのん',
+  ぶ: 'ばびべぼん', む: 'まみめもん', る: 'らりれろっまなたてよさ', い: 'くかけさそな',
+};
+// 「よ（む）」のように 1もじの ごかんは、まちがいが ふえないよう かたちを しぼる
+const ONBIN = { う: 'っ[たて]', つ: 'っ[たて]', る: 'っ[たて]', く: 'い[たて]', ぐ: 'い[だで]', む: 'ん[だで]', ぶ: 'ん[だで]', ぬ: 'ん[だで]', す: 'し[たて]' };
+const I_ROW = { う: 'い', く: 'き', ぐ: 'ぎ', す: 'し', つ: 'ち', ぬ: 'に', ぶ: 'び', む: 'み', る: 'り' };
+function inflectsTo(q, key) {
+  const base = key.slice(0, -1), last = key.slice(-1), rest = q.slice(base.length);
+  if (!ENDINGS[last] || !rest || !q.startsWith(base)) return false;
+  if (key === 'いく' && /^っ[たて]/.test(rest)) return true;   // 行く → 行った
+  if (base.length >= 2) return ENDINGS[last].includes(rest[0]);
+  return base.length === 1 && !!ONBIN[last] && new RegExp(`^(${ONBIN[last]}|${I_ROW[last]}(ます|ました|ません)$)`).test(rest);
+}
+function searchInflected(q) {
+  const out = [];
+  for (const e of S.ordered) {
+    if (e.grade > Settings.maxGrade) continue;
+    for (const r of S.readings[e.kanji]) {
+      if (r.kind !== 'kun' || r.key === r.stem) continue;
+      if (inflectsTo(q, r.key)) { out.push({ k: e.kanji, r }); break; }
+    }
+  }
+  return out;
+}
+// 「うんどうかい」→「うんどう」。まえから いちばん長く 合う よみ（3もじ いじょう）
+function longestPrefix(q) {
+  for (let n = q.length - 1; n >= 3; n--) {
+    const p = q.slice(0, n);
+    if (searchWords(p).exact.length || searchKanji(p).exact.length) return p;
+  }
+  return null;
+}
+function inflectedHtml(infl) {
+  if (!infl.length) return '';
+  return `<div class="group-title">もとの かたちは これかな？</div><div class="cgrid">${infl.map(({ k, r }) => `<button class="cand kcand${k === S.selected ? ' selected' : ''}" data-k="${esc(k)}">
+    <span class="ck">${esc(k)}</span><span class="cr kun">${esc(r.label.replace(/\(/, '（').replace(/\)/, '）'))}</span></button>`).join('')}</div>`;
+}
+function notFoundHtml(q) {
+  const p = longestPrefix(q);
+  return `<div class="card empty-card">「${esc(q)}」は みつからなかったよ。
+    ${p ? `<p>「${esc(p)}」なら あるよ。</p><button class="chip sample" data-sample="${esc(p)}">${esc(p)}</button>` : '<p>よみを みじかくすると みつかるかも。</p>'}
+    ${Settings.maxGrade < 7 ? '<p><button class="chip sample" data-allgrades>ぜんぶの 学年で さがす</button></p>' : ''}</div>`;
+}
+
 const START_MSG = 'よみを ひらがなで 入れてね';
 const SAMPLES = ['やま', 'はな', 'がっこう', 'うみ', 'そら', 'こう'];
 
@@ -318,11 +261,11 @@ function onQueryChange() {
   // かんじが 0こで ことばが あるときは「ことば」を 見せる
   if (q) {
     const kr = searchKanji(q), wr = searchWords(q);
-    const nK = kr.exact.length + kr.prefix.length, nW = wr.exact.length + wr.prefix.length;
+    const infl = kr.exact.length || wr.exact.length ? [] : searchInflected(q);
+    const nK = kr.exact.length + kr.prefix.length + infl.length, nW = wr.exact.length + wr.prefix.length;
     if (!nK && nW) S.view = 'word';
     else if (nK && !nW) S.view = 'kanji';
-    else if (kr.exact.length && !wr.exact.length) S.view = 'kanji';
-    else if (!kr.exact.length && wr.exact.length) S.view = 'word';
+    else S.view = !kr.exact.length && wr.exact.length ? 'word' : 'kanji';   // まえに見ていた タブに ひっぱられない
   } else S.view = 'kanji';
   $('#clearBtn').disabled = !q;
   $('#undoBtn').disabled = !q;
@@ -336,7 +279,7 @@ function renderResults() {
   if (!q) {
     $('#resultTitle').textContent = '';
     box.innerHTML = `<div class="card welcome">
-      <p>ひだりの キーボードで <b>よみ</b> を 入れると、その よみの かんじが でてくるよ。</p>
+      <p>ひだりの キーボードか てがきで <b>よみ</b> を 入れると、その よみの かんじが でてくるよ。</p>
       <p class="sub">ためしに おしてみよう</p>
       <div class="chips">${SAMPLES.map((s) => `<button class="chip sample" data-sample="${s}">${s}</button>`).join('')}</div>
     </div>`;
@@ -345,18 +288,25 @@ function renderResults() {
   }
   const kr = searchKanji(q);
   const wr = searchWords(q);
-  const nK = kr.exact.length + kr.prefix.length;
+  const infl = kr.exact.length || wr.exact.length ? [] : searchInflected(q);
+  const nK = kr.exact.length + kr.prefix.length + infl.length;
   const nW = wr.exact.length + wr.prefix.length;
   document.querySelectorAll('#resultTabs .tab').forEach((t) => {
     t.classList.toggle('active', t.dataset.view === S.view);
     t.querySelector('.n').textContent = t.dataset.view === 'kanji' ? nK : nW;
   });
 
+  if (!nK && !nW) {
+    $('#resultTitle').textContent = `「${q}」`;
+    box.innerHTML = notFoundHtml(q);
+    $('#message').textContent = 'よみを たしかめてね';
+    return;
+  }
   if (S.view === 'kanji') {
-    $('#resultTitle').textContent = kr.exact.length ? `「${q}」と よむ かんじ` : `「${q}」で はじまる よみ`;
+    $('#resultTitle').textContent = kr.exact.length ? `「${q}」と よむ かんじ` : infl.length ? `「${q}」の かんじ` : `「${q}」で はじまる よみ`;
     const item = ({ k, r }) => `<button class="cand kcand${k === S.selected && !S.word ? ' selected' : ''}" data-k="${esc(k)}">
       <span class="ck">${esc(k)}</span><span class="cr ${r.kind}">${esc(r.kind === 'on' ? r.label : r.label.replace(/\(/, '（').replace(/\)/, '）'))}</span></button>`;
-    let html = '';
+    let html = inflectedHtml(infl);
     if (kr.exact.length) html += `<div class="group-title">ぴったり（${kr.exact.length}じ）</div><div class="cgrid">${kr.exact.map(item).join('')}</div>`;
     if (kr.prefix.length) {
       const shown = kr.prefix.slice(0, 120);
@@ -388,7 +338,7 @@ function select(k, { keepWord = false } = {}) {
   renderCard();
   if (S.query) renderResults();
   // せまい画面では カードまで スクロール
-  if (window.matchMedia('(max-width: 860px), (max-aspect-ratio: 1/1)').matches) {
+  if (window.matchMedia('(max-width: 600px), (max-aspect-ratio: 1/1)').matches) {
     $('#wordPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }
@@ -429,6 +379,43 @@ function readingChips(items) {
   }).join('')}</div>`;
 }
 
+/* ---------------- ひらがなの 手書き ---------------- */
+// 小さい字（ゃ・っ など）は 形が同じなので「小」ボタンで 入れる
+const KANA_SKIP = new Set(['ゐ', 'ゑ']);
+let kanaPad, kanaTimer;
+const HW_START = 'マスに ひらがなを 1もじ かいてね';
+
+function onKanaChange(strokes) {
+  $('#hwUndo').disabled = !strokes.length;
+  $('#hwClear').disabled = !strokes.length;
+  clearTimeout(kanaTimer);
+  if (!strokes.length) { renderKanaCands([]); return; }
+  kanaTimer = setTimeout(runKanaRecognition, 700);
+}
+function runKanaRecognition() {
+  clearTimeout(kanaTimer);
+  if (!kanaPad.strokes.length) return;
+  renderKanaCands(recognize(kanaPad.strokes, 6));
+}
+function renderKanaCands(list) {
+  $('#hwCands').innerHTML = list.length
+    ? list.map((k, i) => `<button class="cand kana${i === 0 ? ' first' : ''}" data-kana="${k}">${k}</button>`).join('')
+    : `<p class="hw-hint">${HW_START}</p>`;
+  $('#hwTitle').hidden = !list.length;
+}
+function addKana(k) {
+  if ([...S.query].length >= 12) return;
+  setQuery(S.query + k);
+  kanaPad.clear();
+}
+function setInputMode(mode) {
+  Settings.inputMode = mode;
+  document.querySelectorAll('#modeTabs .tab').forEach((t) => t.classList.toggle('active', t.dataset.mode === mode));
+  $('#keyboard').hidden = mode !== 'keys';
+  $('#handwrite').hidden = mode !== 'hand';
+  if (mode === 'hand') requestAnimationFrame(() => kanaPad.resize());
+}
+
 function row(title, color, inner) {
   return `<div class="row"><span class="label bg-${color}">${title}</span><div>${inner}</div></div>`;
 }
@@ -445,6 +432,7 @@ function renderCard() {
   if (!e) { box.innerHTML = `<div class="card empty-card">この かんじは まだ じしょに のっていないよ。</div>`; return; }
   const info = S.info[k];
   const fav = Store.isFav(k);
+  const sameText = !e.meaningStd || e.meaningStd === e.meaning;   // 中学・高校の字は せつめいが 1つだけ
   const anto = S.antonyms[k] || [];
   const idioms = S.idiomMap[k] || [];
   const yoji = idioms.filter((i) => i.kind === 'yoji').slice(0, 3);
@@ -457,11 +445,11 @@ function renderCard() {
       <div class="kanji-box">${esc(k)}</div>
       <div class="head-right">
         <div class="meaning-head">
-          <div class="meaning"><span class="label bg-orange">いみ</span><span>${esc(meaningOf(e))}</span></div>
-          <div class="tabs mini" role="group" aria-label="せつめいの むずかしさ">
+          <div class="meaning"><span class="label bg-orange">いみ</span><span${Settings.standard || sameText ? '' : ' class="wakachi"'}>${esc(meaningOf(e))}</span></div>
+          ${sameText ? '' : `<div class="tabs mini" role="group" aria-label="せつめいの むずかしさ">
             <button class="tab${Settings.standard ? '' : ' active'}" data-level="easy">かんたん</button>
             <button class="tab${Settings.standard ? ' active' : ''}" data-level="std">ふつう</button>
-          </div>
+          </div>`}
         </div>
         <div class="badges">
           <span class="badge" style="background:rgba(246,196,69,.55)">${gradeLabel(e.grade)}</span>
@@ -470,6 +458,8 @@ function renderCard() {
         </div>
       </div>
     </div>
+    ${row('おんよみ', 'blue', readingChips(e.onyomi))}
+    ${row('くんよみ', 'green', readingChips(e.kunyomi))}
     <div class="actions">
       <button class="action blue" data-act="speak"><span class="ico">🔊</span>よみあげ</button>
       <button class="action orange" data-act="order"><span class="ico">▶️</span>かきじゅん</button>
@@ -477,8 +467,6 @@ function renderCard() {
       <button class="action yellow" data-act="fav"><span class="ico">${fav ? '★' : '☆'}</span>おきにいり</button>
     </div>
     <hr>
-    ${row('おんよみ', 'blue', readingChips(e.onyomi))}
-    ${row('くんよみ', 'green', readingChips(e.kunyomi))}
     ${e.examples.length ? row('つかいかた', 'purple', chips(e.examples)) : ''}
     ${e.synonyms.length ? row('にた ことば', 'pink', chips(e.synonyms)) : ''}
     ${anto.length ? row('はんたい', 'red', `<div class="chips">${anto.map((a) => `<button class="chip anto" data-k="${esc(a)}">${esc(a)}</button>`).join('')}</div>`) : ''}
@@ -614,7 +602,7 @@ async function stepOrder() {
 }
 
 /* ---------------- 練習・テスト ---------------- */
-const P = { kanji: null, mode: 'trace', done: 0, mistakes: 0, strokeMistakes: 0, pad: null, onNext: null, hintPath: null };
+const P = { kanji: null, mode: 'trace', done: 0, mistakes: 0, strokeMistakes: 0, hinted: false, gaveUp: false, pad: null, onNext: null, hintPath: null };
 
 function openPractice(k, mode, opts = {}) {
   P.kanji = k; P.mode = mode; P.onNext = opts.onNext || null;
@@ -627,7 +615,8 @@ function openPractice(k, mode, opts = {}) {
 }
 function practiceStrokes() { return S.raw[P.kanji] || []; }
 function restartPractice() {
-  P.done = 0; P.mistakes = 0; P.strokeMistakes = 0;
+  P.done = 0; P.mistakes = 0; P.strokeMistakes = 0; P.hinted = false; P.gaveUp = false;
+  $('#practiceHint').disabled = false; $('#practiceRestart').disabled = false;
   setFeedback('', true);
   $('#practiceTitle').textContent = P.onNext ? 'かきとり テスト' : (P.mode === 'trace' ? 'なぞって れんしゅう' : '見ないで かいてみよう');
   document.querySelectorAll('#practiceTabs .tab').forEach((t) => t.classList.toggle('active', t.dataset.mode === P.mode));
@@ -695,13 +684,34 @@ function judge(points) {
 function finishPractice() {
   P.pad.disabled = true;
   const o = $('#practiceDone');
-  o.innerHTML = `<div class="mark">${P.mistakes === 0 ? '💮' : '⭕️'}</div><div>${P.mistakes === 0 ? 'かんぺき！' : `できたね！（まちがい ${P.mistakes}かい）`}</div>`;
+  const perfect = P.mistakes === 0 && !P.hinted;
+  o.innerHTML = `<div class="mark">${perfect ? '💮' : '⭕️'}</div><div>${perfect ? 'かんぺき！' : P.mistakes ? `できたね！（まちがい ${P.mistakes}かい）` : 'ヒントを 見て できたね！'}</div>`;
+  $('#practiceHint').disabled = true;
   o.hidden = false;
   $('#practiceNext').textContent = 'つぎへ →';
 }
 
+// テストで「わからない」→ こたえと かきじゅんを 見せてから つぎへ
+async function showAnswer() {
+  const k = P.kanji, strokes = practiceStrokes();
+  P.gaveUp = true; P.pad.disabled = true; P.pad.clear();
+  $('#practiceHint').disabled = true; $('#practiceRestart').disabled = true;
+  $('#practiceNext').textContent = 'つぎへ →';
+  setFeedback('こたえは「' + k + '」だよ。かきじゅんを 見ておこう', true);
+  const svg = $('#practiceGuide');
+  svg.innerHTML = '';
+  const style = { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-width': '0.06' };
+  strokes.forEach((s) => svg.append(svgEl('path', { d: pathD(s), stroke: 'rgba(0,0,0,.12)', ...style })));
+  for (const s of strokes) {
+    if (!P.gaveUp || P.kanji !== k || !$('#dlgPractice').open) return;
+    const p = svgEl('path', { d: pathD(s), stroke: '#111', ...style });
+    svg.append(p);
+    await animateStroke(p, 350);
+  }
+}
+
 /* ---------------- 書き取りテスト ---------------- */
-const T = { grade: 1, questions: [], index: 0, results: [] };
+const T = { grade: Settings.testGrade, questions: [], index: 0, results: [] };
 function renderTestSetup() {
   $('#testBody').innerHTML = `
     <p class="sub">どの がくねんの かんじに する？</p>
@@ -724,7 +734,7 @@ function nextQuestion() {
   const e = T.questions[T.index];
   openPractice(e.kanji, 'test', {
     prompt: testPrompt(e),
-    onNext: () => { T.results.push([e.kanji, P.done >= practiceStrokes().length ? P.mistakes : -1]); T.index++; nextQuestion(); },
+    onNext: () => { T.results.push([e.kanji, P.gaveUp ? -1 : (P.mistakes || (P.hinted ? 1 : 0))]); T.index++; nextQuestion(); },
   });
 }
 function showTestResult() {
@@ -732,8 +742,9 @@ function showTestResult() {
   const perfect = T.results.filter((r) => r[1] === 0).length;
   $('#testBody').innerHTML = `
     <p class="prompt">${T.results.length}もん中 ${perfect}もん かんぺき！</p>
-    <div class="test-results">${T.results.map(([k, m]) => `<div><div class="k">${esc(k)}</div>${m === 0 ? '💮' : m > 0 ? '⭕️' : '🔺'}</div>`).join('')}</div>
-    <div class="btn-row"><button class="big orange" id="testAgain">もういちど</button><button class="big blue" id="testSetup">ほかの 学年</button></div>`;
+    <div class="test-results">${T.results.map(([k, m]) => `<button data-retry="${esc(k)}" aria-label="${esc(k)}を れんしゅうする"><span class="k">${esc(k)}</span>${m === 0 ? '💮' : m > 0 ? '⭕️' : '🔺'}</button>`).join('')}</div>
+    <p class="sub center">💮 かんぺき　⭕️ できた　🔺 わからなかった<br>かんじを おすと、なぞって れんしゅう できるよ</p>
+    <div class="btn-row"><button class="big orange" id="testAgain">つぎの 5もん</button><button class="big blue" id="testSetup">ほかの 学年</button></div>`;
   openDialog('#dlgTest');
 }
 
@@ -745,7 +756,7 @@ function renderGradeFilter() {
 
 async function main() {
   const get = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); });
-  const [kanji, strokes, extras] = await Promise.all([get('../data/kanji.json'), get('../data/strokes.json'), get('../data/extras.json')]);
+  const [kanji, strokes, extras, kana] = await Promise.all([get('../data/kanji.json'), get('../data/strokes.json'), get('../data/extras.json'), get('../data/kana-strokes.json')]);
   kanji.forEach((e) => { S.dict[e.kanji] = e; });
   S.ordered = kanji.map((e, i) => [e, i]).sort((a, b) => a[0].grade - b[0].grade || a[1] - b[1]).map((x) => x[0]);
   S.raw = strokes;
@@ -754,6 +765,7 @@ async function main() {
   for (const i of extras.idioms || []) {
     for (const ch of new Set([...i.text])) (S.idiomMap[ch] = S.idiomMap[ch] || []).push(i);
   }
+  for (const [k, st] of Object.entries(kana)) if (!KANA_SKIP.has(k)) S.norm[k] = normalize(st);
   buildIndex();
 
   $('#loading').hidden = true;
@@ -763,6 +775,18 @@ async function main() {
 
   // ひらがな入力
   renderKeyboard();
+  kanaPad = new HandCanvas($('#kanaCanvas'), { onChange: onKanaChange });
+  renderKanaCands([]);
+  $('#hwCands').onclick = (ev) => { const b = ev.target.closest('button'); if (b) addKana(b.dataset.kana); };
+  $('#hwClear').onclick = () => kanaPad.clear();
+  $('#hwUndo').onclick = () => kanaPad.undo();
+  $('#hwMods').onclick = (ev) => {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    setQuery(b.dataset.mod === 'del' ? [...S.query].slice(0, -1).join('') : modifyLast(S.query, b.dataset.mod));
+  };
+  $('#modeTabs').onclick = (ev) => { const b = ev.target.closest('button'); if (b) setInputMode(b.dataset.mode); };
+  setInputMode(Settings.inputMode);
   renderGradeFilter();
   const input = $('#kanaInput');
   $('#keyboard').addEventListener('pointerdown', (ev) => { if (ev.target.closest('.key')) ev.preventDefault(); }); // 画面キーボードを出さない
@@ -798,7 +822,8 @@ async function main() {
   $('#results').onclick = (ev) => {
     const b = ev.target.closest('button');
     if (!b) return;
-    if (b.dataset.sample) setQuery(b.dataset.sample);
+    if ('allgrades' in b.dataset) { Settings.maxGrade = 7; renderGradeFilter(); onQueryChange(); }
+    else if (b.dataset.sample) setQuery(b.dataset.sample);
     else if (b.dataset.w) selectWord(b.dataset.w);
     else if (b.dataset.k) select(b.dataset.k);
   };
@@ -841,15 +866,19 @@ async function main() {
   // 練習
   $('#practiceTabs').onclick = (ev) => { const b = ev.target.closest('button'); if (b) { P.mode = b.dataset.mode; restartPractice(); } };
   $('#practiceRestart').onclick = restartPractice;
-  $('#practiceHint').onclick = showHint;
-  $('#practiceNext').onclick = () => { if (P.onNext) P.onNext(); };
+  $('#practiceHint').onclick = () => { P.hinted = true; showHint(); };
+  $('#practiceNext').onclick = () => {
+    if (!P.onNext) return;
+    if (P.done < practiceStrokes().length && !P.gaveUp) showAnswer(); else P.onNext();
+  };
   $('#dlgPractice').addEventListener('close', () => { if (P.onNext && T.index < T.questions.length) { T.questions = []; } P.onNext = null; });
 
   // テスト
   $('#testBody').onclick = (ev) => {
     const b = ev.target.closest('button');
     if (!b) return;
-    if (b.dataset.g) { T.grade = +b.dataset.g; renderTestSetup(); }
+    if (b.dataset.g) { T.grade = Settings.testGrade = +b.dataset.g; renderTestSetup(); }
+    if (b.dataset.retry) openPractice(b.dataset.retry, 'trace');
     if (b.id === 'testStart' || b.id === 'testAgain') startTest();
     if (b.id === 'testSetup') renderTestSetup();
   };

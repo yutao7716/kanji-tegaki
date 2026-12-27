@@ -2,18 +2,18 @@
   --bg: #faf5e6;
   --card: #ffffff;
   --ink: #2b2b2b;
-  --sub: #6b6b6b;
+  --sub: #5c5c5c;
   --line: rgba(150, 100, 60, 0.55);
   --grid: rgba(220, 80, 80, 0.32);
-  --orange: #f08a24;
-  --green: #34a853;
-  --blue: #2f7cf6;
+  --orange: #b45309;
+  --green: #1f7a39;
+  --blue: #1d5fd0;
   --yellow: #f6c445;
-  --red: #e5484d;
-  --teal: #1aa7a0;
+  --red: #c62f35;
+  --teal: #0f766e;
   --indigo: #5b5bd6;
-  --purple: #9b51e0;
-  --pink: #e0569b;
+  --purple: #8a3fd0;
+  --pink: #bf2f78;
   --kanji-font: "UD Digi Kyokasho N-R", "UD デジタル 教科書体 N-R", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
   --ui-font: "Hiragino Maru Gothic ProN", "Hiragino Sans", "BIZ UDPGothic", "Meiryo", system-ui, sans-serif;
 }
@@ -45,7 +45,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .left { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 .right { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; padding-bottom: 8px; }
 
-@media (max-width: 860px), (max-aspect-ratio: 1/1) {
+@media (max-width: 600px), (max-aspect-ratio: 1/1) {
   .app { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 100vh; }
   .right { overflow: visible; }
 }
@@ -78,7 +78,7 @@ button:disabled { opacity: 0.45; cursor: default; }
   background: #fff; border: 3px solid var(--line); border-radius: 20px; overflow: hidden;
   touch-action: none;
 }
-@media (max-width: 860px), (max-aspect-ratio: 1/1) {
+@media (max-width: 600px), (max-aspect-ratio: 1/1) {
   .pad { width: min(100%, 70vh); }
   .pad-wrap { flex: none; }
 }
@@ -131,9 +131,9 @@ button:disabled { opacity: 0.45; cursor: default; }
 }
 .action .ico { font-size: 1.5rem; line-height: 1; }
 .action.blue { background: rgba(47,124,246,0.12); color: #1d5fd0; }
-.action.orange { background: rgba(240,138,36,0.14); color: #c2620a; }
+.action.orange { background: rgba(240,138,36,0.14); color: #9a4a05; }
 .action.green { background: rgba(52,168,83,0.14); color: #1f7a39; }
-.action.yellow { background: rgba(246,196,69,0.22); color: #8a6500; }
+.action.yellow { background: rgba(246,196,69,0.22); color: #755500; }
 .card hr { border: none; border-top: 1px solid rgba(0,0,0,0.1); margin: 2px 0; width: 100%; }
 .row { display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: baseline; }
 .label {
@@ -209,7 +209,9 @@ dialog.sheet::backdrop { background: rgba(0,0,0,0.35); }
 .pill.blue { background: rgba(47,124,246,0.12); color: #1d5fd0; }
 .about { font-size: 1.1rem; line-height: 1.7; }
 .test-results { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin: 16px 0; }
-.test-results div { background: #fff; border-radius: 14px; padding: 10px 14px; text-align: center; font-size: 1.6rem; }
+.test-results button {
+  border: 1px solid rgba(0,0,0,0.15); display: flex; flex-direction: column; align-items: center; gap: 4px;
+  background: #fff; border-radius: 14px; padding: 10px 14px; text-align: center; font-size: 1.6rem; }
 .test-results .k { font-family: var(--kanji-font); font-size: 3rem; font-weight: 600; }
 
 /* かんたん／ふつう 切り替え */
@@ -229,3 +231,43 @@ dialog.sheet::backdrop { background: rgba(0,0,0,0.35); }
   border-radius: 10px; color: inherit; text-decoration: none;
 }
 .menu a.menu-link:hover, .menu a.menu-link:focus-visible { background: #f3ede0; }
+
+/* ---------- 使い勝手の 改善（2026-12-27） ---------- */
+/* ことばの とちゅうで 行を かえない（わかち書きの すきまで かえる） */
+.meaning > span:last-child, .idiom-meaning, .about p { word-break: auto-phrase; }
+.meaning > span.wakachi { word-break: keep-all; overflow-wrap: anywhere; }
+.meaning-head { flex-direction: column; align-items: stretch; }
+.meaning-head .tabs.mini { align-self: flex-start; }
+/* 小さい指でも おせる 大きさ */
+.tabs.mini .tab { min-height: 40px; }
+button.chip { min-height: 44px; }
+.close { min-height: 44px; }
+#practicePad { width: min(100%, max(240px, calc(92dvh - 325px))); }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+/* スマホ（たて）：けっかが 早く 見えるように つめる */
+@media (max-width: 600px) {
+  .app { gap: 10px; padding-left: 14px; padding-right: 14px; }
+  .left { gap: 8px; }
+  .menu-btn { width: 46px; height: 46px; }
+  .message:empty { display: none; }
+  .btn-row { gap: 8px; }
+  .left .big { padding: 11px 4px; }
+  .card { padding: 14px; gap: 10px; }
+  .card-head { gap: 12px; }
+  .kanji-box { width: 92px; height: 92px; font-size: 72px; }
+  .meaning { font-size: 1.15rem; }
+  .row { grid-template-columns: 96px minmax(0, 1fr); gap: 8px; }
+  .label { font-size: 0.8rem; padding: 4px 8px; }
+  .chip { white-space: normal; border-radius: 14px; }
+}
+/* スマホ（よこ）：左に マス、右に けっか */
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) {
+  .app { gap: 14px; padding-top: 8px; padding-bottom: 8px; }
+  .left { gap: 6px; }
+  .left .message { display: none; }
+  .menu-btn { width: 44px; height: 44px; }
+  .menu { top: 48px; max-height: calc(100dvh - 64px); overflow-y: auto; }
+  .left .big { padding: 8px 4px; font-size: 0.95rem; }
+  .pad { width: min(100%, calc(100dvh - 122px)); }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }

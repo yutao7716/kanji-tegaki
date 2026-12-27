@@ -37,7 +37,35 @@
       <input id="kanaInput" class="kana-input" type="text" lang="ja" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="よみ" aria-label="よみを 入れる ところ">
     </div>
 
+    <div class="tabs mode-tabs" id="modeTabs" role="group" aria-label="入れかた">
+      <button class="tab active" data-mode="keys">⌨️ キーボード</button>
+      <button class="tab" data-mode="hand">✍️ てがき</button>
+    </div>
+
     <div class="keyboard" id="keyboard" aria-label="ひらがな キーボード"></div>
+
+    <div class="handwrite" id="handwrite" hidden>
+      <div class="pad kana-pad" id="kanaPad">
+        <svg class="grid" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <line x1="50" y1="0" x2="50" y2="100"/><line x1="0" y1="50" x2="100" y2="50"/>
+        </svg>
+        <canvas id="kanaCanvas" aria-label="ひらがなの てがき マス"></canvas>
+      </div>
+      <div class="hw-side">
+        <h2 class="small-title" id="hwTitle" hidden>これかな？</h2>
+        <div class="hw-cands" id="hwCands"></div>
+        <div class="hw-tools">
+          <button class="pill orange" id="hwClear" disabled>🧽 マスを けす</button>
+          <button class="pill green" id="hwUndo" disabled>↩︎ 1かく もどす</button>
+        </div>
+      </div>
+      <div class="hw-mods" id="hwMods">
+          <button class="key mod" data-mod="daku" aria-label="゛てん">゛</button>
+          <button class="key mod" data-mod="handaku" aria-label="゜まる">゜</button>
+          <button class="key mod" data-mod="small" aria-label="ちいさく">小</button>
+          <button class="key mod del" data-mod="del" aria-label="1もじ けす">⌫</button>
+        </div>
+    </div>
 
     <div class="btn-row">
       <button class="big orange" id="clearBtn" disabled>🧽 けす</button>
@@ -134,9 +162,9 @@
 <dialog id="dlgAbout" class="sheet">
   <div class="sheet-head"><h2>このアプリについて</h2><button class="close" data-close>とじる</button></div>
   <div class="about">
-    <p>ひらがなで「よみ」を 入れると、その よみの かんじや ことばが わかる 小学生むけの かんじじしょ です。「ならった がくねん」を えらぶと、その 学年までの かんじだけ でてきます。手書きで しらべる「かんじ てがき じしょ」の なかまの アプリです。小学校で ならう 1,026字（2020年度からの 学年別漢字配当表）と、中学・高校で ならう 1,110字、あわせて じょうよう漢字 2,136字に たいおう しています。いみの せつめいは「かんたん」と「ふつう」を きりかえられます。</p>
+    <p>ひらがなで「よみ」を 入れると、その よみの かんじや ことばが わかる 小学生むけの かんじじしょ です。「てがき」に すると、ひらがなを 手で 書いて 入れられます。「ならった がくねん」を えらぶと、その 学年までの かんじだけ でてきます。手書きで しらべる「かんじ てがき じしょ」の なかまの アプリです。小学校で ならう 1,026字（2020年度からの 学年別漢字配当表）と、中学・高校で ならう 1,110字、あわせて じょうよう漢字 2,136字に たいおう しています。いみの せつめいは「かんたん」と「ふつう」を きりかえられます。</p>
     <p>かいた じや りれきは この きかいの 中だけに ほぞんされ、どこにも おくられません。</p>
-    <p class="sub">バージョン：よみ版 0.1（2026-11-07）</p>
+    <p class="sub">バージョン：よみ版 0.3（2026-12-27）</p>
     <h3>データの しゅってん</h3>
     <ul>
       <li>かきじゅん データ：<a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a>（© Ulrich Apel, CC BY-SA 3.0）をもとに作成</li>
@@ -146,6 +174,7 @@
   </div>
 </dialog>
 
+<script src="../handwriting.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
