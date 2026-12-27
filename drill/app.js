@@ -40,6 +40,7 @@ function parse(line, type, set) {
 }
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+const YOMI_BOXES = Math.max(...DRILL_SETS.flatMap((s) => s.yomi.map((l) => l.match(/\|(.+)\]/)[1].length)));
 const Q = { list: [], i: 0, results: [], cells: [], sel: 0, type: 'yomi', setId: null, retry: false };
 
 const chosenSets = () => (Q.setId === 'all' ? DRILL_SETS : DRILL_SETS.filter((s) => s.id === Q.setId));
@@ -90,24 +91,66 @@ function renderQuestion() {
   const u = document.createElement('u');
   u.textContent = yomi ? q.kanji : q.yomi;
   s.append(q.pre, u, q.post);
-  // かき：字の 数だけ。よみ：長さが ヒントに ならないように 5マス
-  const n = yomi ? Math.max(5, q.yomi.length) : [...q.kanji].length;
+  // かき：字の 数だけ。よみ：長さが ヒントに ならないように いつも 同じ 数（いちばん 長い こたえに 合わせる）
+  const key = Q.input === 'key';
+  const n = key ? 0 : yomi ? YOMI_BOXES : [...q.kanji].length;
   const box = $('#boxes');
   box.textContent = '';
-  box.style.setProperty('--box', yomi
-    ? `clamp(56px, calc((100vw - 32px - ${(n - 1) * 8}px) / ${n}), 150px)`
-    : `min(${n > 2 ? 30 : 42}vw, ${n > 2 ? 190 : 260}px, 42vh)`);
+  box.hidden = key;
+  $('#keyArea').hidden = !key;
   Q.cells.forEach((c) => clearTimeout(c.timer));
   Q.cells = [];
   Q.done = false;
   for (let i = 0; i < n; i++) Q.cells.push(makeCell(box, i, yomi ? null : [...q.kanji][i]));
   Q.sel = 0;
   $('#result').hidden = true;
-  $('#tools').hidden = false;
+  $('#tools').hidden = key;
   $('#check').hidden = false;
   $('#next').hidden = true;
   $('#fix').hidden = true;
-  renderCells();
+  if (key) {
+    const input = $('#keyInput');
+    input.value = '';
+    input.readOnly = false;
+    $('#keyHelp').textContent = yomi ? 'ひらがなで 入れて Enter（ローマ字でも OK）' : '漢字に へんかんして、もういちど Enter';
+    $('#check').disabled = true;
+    input.focus({ preventScroll: true });
+  } else { renderCells(); fitBoxes(); }
+}
+
+// 手書きの マスは、画面に 入る いちばん 大きい 大きさに する
+function fitBoxes() {
+  const box = $('#boxes');
+  if ($('#quizView').hidden || box.hidden || !Q.cells.length) return;
+  const n = Q.cells.length, gap = 10;
+  box.style.maxWidth = '';
+  const W = box.clientWidth - 8;
+  const below = $('.d-bottom').offsetHeight + 40;   // こたえあわせ後の 表示の 分も のこす
+  const H = window.innerHeight - (box.getBoundingClientRect().top + window.scrollY) - below;
+  let best = { size: 0, cols: n };
+  for (const cols of [n, Math.ceil(n / 2)]) {
+    const rows = Math.ceil(n / cols);
+    const size = Math.min((W - gap * (cols - 1)) / cols, (H - gap * (rows - 1)) / rows, 560);
+    if (size > best.size) best = { size, cols };
+  }
+  // 画面が ひくい（よこ向きの スマホなど）ときは、たて スクロールを ゆるして 大きさを たもつ
+  const size = Math.floor(Math.max(best.size, Math.min(140, (W - gap * (best.cols - 1)) / best.cols)));
+  box.style.setProperty('--box', `${size}px`);
+  box.style.maxWidth = `${best.cols * size + (best.cols - 1) * gap + 8}px`;
+}
+
+/* ---------------- 外つけキーボード ---------------- */
+const toHira = (s) => s.normalize('NFKC').replace(/\s/g, '').replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+function keyAnswer(type) {
+  const v = toHira($('#keyInput').value);
+  if (type !== 'yomi') return $('#keyInput').value.replace(/\s/g, '');
+  return romaToHira(v.toLowerCase()).replace(/n$/, 'ん');
+}
+
+function setInput(mode) {
+  Q.input = mode === 'key' ? 'key' : 'hand';
+  LS.set('drillInput', Q.input);
+  $('#inputMode').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.input === Q.input)));
 }
 
 function makeCell(box, i, expected) {
@@ -181,10 +224,14 @@ function cellOk(c) {
 }
 
 function check() {
+  if (Q.done) return;
+  const key = Q.input === 'key';
+  if (key && !keyAnswer(Q.list[Q.i].type)) return;
   Q.cells.forEach(read);
   const q = Q.list[Q.i];
   let ok;
-  if (q.type === 'yomi') ok = Q.cells.map((c) => c.char).join('') === q.yomi;
+  if (key) { ok = keyAnswer(q.type) === (q.type === 'yomi' ? q.yomi : q.kanji); $('#keyInput').readOnly = true; }
+  else if (q.type === 'yomi') ok = Q.cells.map((c) => c.char).join('') === q.yomi;
   else {
     Q.cells.forEach((c) => {
       // 送りがなは、お手本が 3番目までに あれば その字と みなす
@@ -197,11 +244,12 @@ function check() {
   Q.done = true;
   Q.cells.forEach((c) => { c.pad.disabled = true; });
   Q.results[Q.i] = ok;
-  renderCells();
+  if (!key) renderCells();
   $('#tools').hidden = true;
   $('#check').hidden = true;
   $('#next').hidden = false;
   showResult();
+  if (key) $('#next').focus({ preventScroll: true });
 }
 
 function showResult() {
@@ -261,6 +309,7 @@ async function main() {
   }
   document.body.classList.toggle('lefty', LS.get('leftHanded') === '1');
   Q.setId = store.get('drillSet', DRILL_SETS[0].id);
+  setInput(LS.get('drillInput'));
   $('#loading').hidden = true;
   renderMenu();
   show('menuView');
@@ -285,6 +334,21 @@ async function main() {
     c.char = modify(c.char, b.dataset.mod); renderCells();
   };
   $('#check').onclick = check;
+  $('#keyInput').oninput = () => { $('#check').disabled = !$('#keyInput').value.trim(); };
+  $('#keyInput').onkeydown = (e) => {
+    // 漢字へんかんの かくていの Enter では こたえあわせ しない
+    if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.repeat) return;
+    e.preventDefault();
+    check();
+  };
+  $('#inputMode').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b || b.dataset.input === Q.input) return;
+    setInput(b.dataset.input);
+    // こたえあわせの あとは、つぎの もんだいから 切り替わる
+    if (!$('#quizView').hidden && !Q.done) renderQuestion();
+  };
+  window.addEventListener('resize', fitBoxes);
   $('#fix').onclick = () => { Q.results[Q.i] = !Q.results[Q.i]; showResult(); };
   $('#next').onclick = () => { if (++Q.i < Q.list.length) renderQuestion(); else finish(); };
   $('#toMenu').onclick = $('#back').onclick = () => { renderMenu(); show('menuView'); };
