@@ -88,7 +88,7 @@ function renderTyping() {
     next = u ? spell[g.buf.length] : null;
     const rest = g.units.slice(g.i + 1).map((x) => x.opts[0]).join('');
     keys.innerHTML = `<b>${g.done}${g.buf}</b>${next ? `<i>${next}</i>` : ''}${u ? spell.slice(g.buf.length + 1) : ''}${rest}`;
-  } else typed.textContent = typedKana(Q.romaji);
+  } else typed.textContent = Q.romaji;   // 打った ローマ字の まま 見せる（ひらがなに 直さない）
   // 指で 打てる 画面（iPad など）は いつも キーを 出す。それ以外は 案内の ときだけ
   const kb = $('#kb');
   kb.hidden = !g && !navigator.maxTouchPoints;
@@ -137,11 +137,10 @@ function checkTyping() {
   if (typed) {
     finishQuestion(true);
     $('#romaHelp').hidden = true;
-    Q.romaji = typed;
     renderTyping();
     return;
   }
-  const shown = finalKana(Q.romaji);
+  const shown = finalKana(Q.romaji), raw = Q.romaji;
   const tip = tipFor(q.alts || [q.yomi], shown);
   const r = $('#result');
   if (tip.free) {   // 打った ものは のこして、直して もらう
@@ -158,7 +157,7 @@ function checkTyping() {
     $('#romaHelp').textContent = 'こたえを 見ながら 打ってみよう';
   } else {
     r.hidden = false;
-    r.textContent = /[a-z]/.test(shown) ? `✖️ ${tip.text}` : `✖️「${shown}」では ないよ。${tip.text || 'もういちど 打ってみよう'}`;
+    r.textContent = /[a-z]/.test(shown) ? `✖️ ${tip.text}` : `✖️「${raw}」では ないよ。${tip.text || 'もういちど 打ってみよう'}`;
   }
   renderTyping();
   shake();
