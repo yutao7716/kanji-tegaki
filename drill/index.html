@@ -42,7 +42,7 @@
 </section>
 
 <section id="quizView" hidden>
-  <p class="d-task"><span id="progress"></span>　<span id="task"></span></p>
+  <p class="d-task"><span id="progress"></span>　<span id="task"></span>　<span id="clock"></span></p>
   <div class="d-input" id="inputMode" role="group" aria-label="こたえの 入れかた">
     <button data-input="hand">✍️ てがき</button><button data-input="key">⌨️ キーボード</button>
   </div>
@@ -79,6 +79,7 @@
 <section id="endView" hidden>
   <p class="d-score" id="score"></p>
   <p class="d-pass" id="pass"></p>
+  <div id="stats" hidden></div>
   <ul class="d-miss" id="miss"></ul>
   <div class="btn-row d-actions">
     <button class="big orange" id="retry">まちがえた もんだいを もういちど</button>
@@ -94,6 +95,7 @@
 <script src="readings.js"></script>
 <script src="sentences.js"></script>
 <script src="typing.js"></script>
+<script src="stats.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

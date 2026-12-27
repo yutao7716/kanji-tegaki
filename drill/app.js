@@ -158,6 +158,8 @@ function renderMenu() {
   }
   $('#startBtn').disabled = !count;
   if (best) info.push(`いままでの いちばん：${best}`);
+  const fast = Q.type === 'yomi' && Q.src !== 'miss' && store.get('drillSpeed', {})[bestKey()];
+  if (fast) info.push(`ベスト ${fast.rank}ランク・${fast.time.toFixed(1)}秒・${fast.acc}%`);
   $('#best').textContent = info.join('　');
 }
 
@@ -165,6 +167,7 @@ function start(type, list) {
   Q.type = type; Q.retry = !!list;
   Q.list = list || makeList(type);
   Q.i = 0; Q.results = [];
+  statReset();
   show('quizView');
   renderQuestion();
 }
@@ -185,6 +188,8 @@ function renderQuestion() {
   u.textContent = yomi ? q.kanji : q.yomi;
   s.append(q.pre, u, q.post);
   const key = !yomi && Q.input === 'key';
+  Stat.hi = 0;
+  statResume();
   Q.cells.forEach((c) => clearTimeout(c.timer));
   Q.cells = []; Q.sel = 0; Q.done = false; Q.romaji = ''; Q.tries = 0; Q.guide = null;
   const box = $('#boxes');
@@ -323,6 +328,7 @@ function check() {
 function finishQuestion(ok) {
   Q.done = true;
   Q.doneAt = Date.now();
+  statPause();
   Q.cells.forEach((c) => { c.pad.disabled = true; });
   Q.results[Q.i] = ok;
   if (isYomi()) recordMiss(Q.list[Q.i], ok, !Q.tries);
@@ -358,6 +364,7 @@ function finish() {
   const missed = Q.list.filter((_, i) => !Q.results[i]);
   [...new Set(missed.map((q) => q.key))].forEach(toReview);
   show('endView');
+  statResult(bestKey(), !Q.retry && Q.src !== 'miss');
   $('#score').textContent = `${n}もん中 ${got}もん`;
   $('#pass').textContent = got >= passLine(n) ? '💮 合かく！ よく できました' : `合かくまで あと ${passLine(n) - got}もん`;
   if (Q.retry) $('#pass').textContent = missed.length ? 'もういちど やってみよう' : '💮 ぜんぶ できた！';
@@ -452,7 +459,7 @@ async function main() {
     if (e.detail && Date.now() - Q.doneAt < NEXT_WAIT) return;   // 2回 つづけて おした とき
     if (++Q.i < Q.list.length) renderQuestion(); else finish();
   };
-  $('#toMenu').onclick = $('#back').onclick = () => { renderMenu(); show('menuView'); };
+  $('#toMenu').onclick = $('#back').onclick = () => { statPause(); renderMenu(); show('menuView'); };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});
 }
 main();

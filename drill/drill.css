@@ -84,3 +84,17 @@ body.drill { height: auto; min-height: 100vh; padding: max(6px, env(safe-area-in
 .kb .row { gap: min(6px, 0.6cqw); }
 .kb .k { width: min(52px, 9.3cqw); }
 @media (orientation: portrait) and (min-height: 641px) { .kb .k { height: 54px; } }
+#stats { text-align: center; max-width: 640px; margin: 0 auto; }
+#stats p { margin: 6px 0; }
+.d-rank { font-size: 3.4rem; font-weight: 900; color: var(--orange); line-height: 1; }
+.d-ladder { display: flex; justify-content: center; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
+.d-ladder span { min-width: 40px; padding: 3px 8px; border-radius: 999px; background: #eef1f5; font-weight: 700; color: #6a7680; }
+.d-ladder span.done { background: #d9efe2; color: #2d7a50; }
+.d-ladder span.cur { background: var(--blue); color: #fff; transform: scale(1.12); }
+.d-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.d-stats div { background: var(--card); border: 2px solid var(--line); border-radius: 12px; padding: 6px 2px; }
+.d-stats b { display: block; font-size: 1.6rem; }
+.d-stats span { font-size: 0.8rem; }
+.d-next { background: #fff8e6; border: 2px solid #f2d98a; border-radius: 12px; padding: 8px 12px; }
+.d-newbest { display: inline-block; background: var(--orange); color: #fff; font-weight: 800; border-radius: 999px; padding: 2px 12px; }
+@media (max-width: 480px) { .d-stats { grid-template-columns: repeat(2, 1fr); } }

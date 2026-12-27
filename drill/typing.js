@@ -113,17 +113,19 @@ function typeKey(k) {
     return;
   }
   if (!g) {
-    if (Q.romaji.length < 40) Q.romaji += k;
+    if (Q.romaji.length < 40) { Q.romaji += k; statFree(Q.list[Q.i], Q.romaji); }
     // まちがいの お知らせは、つぎを 打ちはじめたら けす
     $('#result').hidden = true;
     renderTyping();
     return;
   }
+  statKey();
   const u = g.units[g.i];
   const buf = g.buf + k;
   if (u.opts.some((o) => o.startsWith(buf))) g.buf = buf;
   else if (u.opts.includes(g.buf) && g.units[g.i + 1] && g.units[g.i + 1].opts.some((o) => o.startsWith(k))) { g.done += g.buf; g.i++; g.buf = k; }   // n だけで「ん」
-  else { shake(); return; }
+  else { Stat.miss++; shake(); return; }
+  Stat.keys++;
   const now = g.units[g.i];
   if (now.opts.includes(g.buf) && !now.opts.some((o) => o !== g.buf && o.startsWith(g.buf))) { g.done += g.buf; g.buf = ''; g.i++; }
   if (g.i >= g.units.length) { finishQuestion(false); }
@@ -149,6 +151,9 @@ function checkTyping() {
     shake();
     return;
   }
+  // 打ちたりない まま こたえた ときも、ミス 1回
+  if ((q.alts || [q.yomi]).some((y) => onTheWay(unitsOf(y), raw))) Stat.miss++;
+  Stat.hi = 0;
   Q.tries++;
   Q.romaji = '';
   if (Q.tries >= 2) {
