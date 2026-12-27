@@ -195,6 +195,7 @@ function renderQuestion() {
   $('#romaArea').hidden = !yomi;
   $('#mods').hidden = yomi || key;
   $('#result').hidden = true;
+  $('#chart').hidden = true;
   $('#check').hidden = false;
   $('#next').hidden = true;
   $('#fix').hidden = true;
@@ -321,6 +322,7 @@ function check() {
 
 function finishQuestion(ok) {
   Q.done = true;
+  Q.doneAt = Date.now();
   Q.cells.forEach((c) => { c.pad.disabled = true; });
   Q.results[Q.i] = ok;
   if (isYomi()) recordMiss(Q.list[Q.i], ok, !Q.tries);
@@ -446,7 +448,10 @@ async function main() {
   setupTyping();
   window.addEventListener('resize', fitBoxes);
   $('#fix').onclick = () => { Q.results[Q.i] = !Q.results[Q.i]; showResult(); };
-  $('#next').onclick = () => { if (++Q.i < Q.list.length) renderQuestion(); else finish(); };
+  $('#next').onclick = (e) => {
+    if (e.detail && Date.now() - Q.doneAt < NEXT_WAIT) return;   // 2回 つづけて おした とき
+    if (++Q.i < Q.list.length) renderQuestion(); else finish();
+  };
   $('#toMenu').onclick = $('#back').onclick = () => { renderMenu(); show('menuView'); };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});
 }

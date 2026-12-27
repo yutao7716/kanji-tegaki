@@ -2,6 +2,7 @@
  * ふつうは 自由に 打って Enter。2かい まちがえたら、こたえと 次に 打つ キーを 見せて なぞり打ち。 */
 'use strict';
 
+const NEXT_WAIT = 700;
 const KB_ROWS = [
   [['q', 'lp'], ['w', 'lr'], ['e', 'lm'], ['r', 'li'], ['t', 'li'], ['y', 'ri'], ['u', 'ri'], ['i', 'rm'], ['o', 'rr'], ['p', 'rp']],
   [['a', 'lp', 1], ['s', 'lr', 1], ['d', 'lm', 1], ['f', 'li', 1], ['g', 'li'], ['h', 'ri'], ['j', 'ri', 1], ['k', 'rm', 1], ['l', 'rr', 1]],
@@ -35,6 +36,36 @@ function unitsOf(yomi) {
     const opts = spellings(tsu ? kana.slice(1) : kana);
     return { kana, opts: tsu ? opts.map((o) => o[0] + o) : opts };
   });
+}
+
+/* ---------------- まちがいの ヒント（こたえは 見せない） ---------------- */
+// free: ローマ字の 打ち方だけの まちがいは、回数に 数えない
+function tipFor(answers, typed) {
+  const big = (s) => s.replace(/っ/g, '').replace(/[ゃゅょ]/g, (c) => ({ ゃ: 'や', ゅ: 'ゆ', ょ: 'よ' }[c]));
+  const long = (s) => s.replace(/([おこそとのほもよろごぞどぼぽょ])[うお]/g, '$1ー');
+  const zu = (s) => s.replace(/づ/g, 'ず').replace(/ぢ/g, 'じ');
+  const plain = (s) => s.normalize('NFD').replace(/[\u3099\u309a]/g, '');
+  for (const y of answers) {
+    if (y.includes('ん') && finalKana(unitsOf(y).map((u) => (u.kana === 'ん' ? 'n' : u.opts[0])).join('')) === typed) {
+      return { free: true, text: '「ん」は「nn」と 打とう' };
+    }
+  }
+  const has = (f) => answers.some((y) => f(y) === f(typed));
+  if (/[a-z]/.test(typed)) return { text: 'ローマ字が とちゅうに なっているよ' };
+  if (has(big)) return { text: '小さい「っ・ゃ・ゅ・ょ」を たしかめよう' };
+  if (has(long)) return { text: 'のばす ところの「う」と「お」を たしかめよう' };
+  if (has(zu)) return { text: '「ず・づ」「じ・ぢ」を たしかめよう' };
+  if (has(plain)) return { text: '「゛」「゜」を たしかめよう' };
+  return { text: '' };
+}
+
+/* ---------------- ローマ字の 表 ---------------- */
+const CHART_ROWS = ['あいうえお', 'かきくけこ', 'さしすせそ', 'たちつてと', 'なにぬねの', 'はひふへほ', 'まみむめも', 'や　ゆ　よ', 'らりるれろ', 'わ　　　を',
+  'がぎぐげご', 'ざじずぜぞ', 'だぢづでど', 'ばびぶべぼ', 'ぱぴぷぺぽ'];
+function buildChart() {
+  const cell = (k) => (k === '　' ? '<span></span>' : `<span><b>${k}</b>${spellings(k)[0]}</span>`);
+  $('#chartBody').innerHTML = CHART_ROWS.map((row) => `<div class="chart-row">${[...row].map(cell).join('')}</div>`).join('')
+    + '<p>ん＝nn　小さい「っ」＝つぎの 字を 2回（きって kitte）<br>きゃ kya・しゃ sha・ちゃ cha・じゃ ja</p>';
 }
 
 /* ---------------- 画面 ---------------- */
@@ -110,16 +141,24 @@ function checkTyping() {
     renderTyping();
     return;
   }
+  const shown = finalKana(Q.romaji);
+  const tip = tipFor(q.alts || [q.yomi], shown);
+  const r = $('#result');
+  if (tip.free) {   // 打った ものは のこして、直して もらう
+    r.hidden = false;
+    r.textContent = tip.text;
+    shake();
+    return;
+  }
   Q.tries++;
   Q.romaji = '';
   if (Q.tries >= 2) {
     Q.guide = { units: unitsOf(q.yomi), i: 0, buf: '', done: '' };
-    $('#result').hidden = true;
+    r.hidden = true;
     $('#romaHelp').textContent = 'こたえを 見ながら 打ってみよう';
   } else {
-    const r = $('#result');
     r.hidden = false;
-    r.textContent = '✖️ ちがうよ。もういちど 打ってみよう';
+    r.textContent = /[a-z]/.test(shown) ? `✖️ ${tip.text}` : `✖️「${shown}」では ないよ。${tip.text || 'もういちど 打ってみよう'}`;
   }
   renderTyping();
   shake();
@@ -140,14 +179,19 @@ function setupTyping() {
     if (i === 2) r.insertAdjacentHTML('beforeend', '<button class="k wide" data-k="Backspace" aria-label="1もじ けす">⌫</button>');
     kb.append(r);
   });
+  buildChart();
+  $('#chartBtn').onclick = () => { $('#chartBtn').blur(); $('#chart').hidden = false; };
+  $('#chart').onclick = () => { $('#chart').hidden = true; };
   kb.onclick = (e) => { const b = e.target.closest('.k'); if (b) { b.blur(); typeKey(b.dataset.k); } };
 
   document.addEventListener('keydown', (e) => {
     if ($('#quizView').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!$('#chart').hidden) { $('#chart').hidden = true; if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); return; } }
     if (e.key === 'Enter') {
       e.preventDefault();
       if (e.repeat || e.isComposing || e.keyCode === 229) return;
-      if (Q.done) $('#next').click(); else check();
+      // こたえを 見る まえに つぎへ いかないように、すぐの 2回目は 受けない
+      if (Q.done) { if (Date.now() - Q.doneAt >= NEXT_WAIT) $('#next').click(); } else check();
       return;
     }
     if (!isYomi() || Q.done) return;

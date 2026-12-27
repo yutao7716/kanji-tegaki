@@ -55,7 +55,7 @@
   <div class="d-roma" id="romaArea" hidden>
     <p class="d-typed" id="typed" aria-live="polite"></p>
     <p class="d-keys" id="keys"></p>
-    <p class="d-note" id="romaHelp">ローマ字で 打って Enter</p>
+    <p class="d-note"><span id="romaHelp">ローマ字で 打って Enter</span> <button class="d-chart-btn" id="chartBtn">ローマ字の 表</button></p>
     <p class="d-finger" id="finger"></p>
     <div class="kb" id="kb"></div>
   </div>
@@ -71,6 +71,10 @@
     </div>
   </div>
 </section>
+
+<div class="d-chart" id="chart" hidden>
+  <div class="d-chart-box"><div id="chartBody"></div><button class="big blue">とじる</button></div>
+</div>
 
 <section id="endView" hidden>
   <p class="d-score" id="score"></p>

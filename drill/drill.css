@@ -74,3 +74,13 @@ body.drill { height: auto; min-height: 100vh; padding: max(6px, env(safe-area-in
 .d-choice button { border: 3px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 16px; font-weight: 700; }
 .d-choice button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: #fff; }
 .d-start:disabled, #startBtn:disabled { opacity: .45; }
+.d-chart-btn { border: 2px solid var(--line); background: var(--card); border-radius: 999px; padding: 4px 12px; font-weight: 700; margin-left: 8px; }
+.d-chart { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center; padding: 10px; }
+.d-chart[hidden] { display: none; }
+.d-chart-box { background: var(--card); border-radius: 16px; padding: 10px; max-height: 100%; overflow: auto; width: min(100%, 560px); text-align: center; }
+.chart-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; margin-bottom: 3px; }
+.chart-row span { font: 600 0.95rem ui-monospace, Menlo, monospace; }
+.chart-row b { display: inline-block; font: 700 1.15rem var(--kanji-font); margin-right: 6px; }
+.kb .row { gap: min(6px, 0.6cqw); }
+.kb .k { width: min(52px, 9.3cqw); }
+@media (orientation: portrait) and (min-height: 641px) { .kb .k { height: 54px; } }
