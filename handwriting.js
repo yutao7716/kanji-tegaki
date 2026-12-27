@@ -204,6 +204,7 @@ class HandCanvas {
     this.ctx = canvas.getContext('2d');
     this.strokes = [];      // 0〜1 の点列
     this.current = null;
+    this.cleared = null;     // 「けす」で けした 線（まちがえたとき もどせるように とっておく）
     this.pointer = null;     // いま書いている 指・ペン（ほかの指や 手のひらは むしする）
     this.lastPen = -1e9;
     this.onStrokeEnd = onStrokeEnd;   // (points) => true なら のこす
@@ -237,6 +238,7 @@ class HandCanvas {
       if (e.pointerType === 'touch' && e.timeStamp - this.lastPen < 1500) return; // ペンを 使っている あいだの 手のひら
     }
     this.pointer = e.pointerId;
+    this.cleared = null;
     try { this.canvas.setPointerCapture(e.pointerId); } catch { /* とれない環境 */ }
     this.current = [this.pos(e)];
     this.redraw();
@@ -261,8 +263,12 @@ class HandCanvas {
     this.redraw();
     this.onChange && this.onChange(this.strokes);
   }
-  clear() { this.strokes = []; this.current = null; this.pointer = null; this.redraw(); this.onChange && this.onChange(this.strokes); }
-  undo() { this.strokes.pop(); this.redraw(); this.onChange && this.onChange(this.strokes); }
+  clear(keep = true) {
+    this.cleared = keep ? (this.strokes.length ? this.strokes : this.cleared) : null;
+    this.strokes = []; this.current = null; this.pointer = null; this.redraw(); this.onChange && this.onChange(this.strokes); }
+  undo() {
+    if (!this.strokes.length && this.cleared) { this.strokes = this.cleared; this.cleared = null; } else this.strokes.pop();
+    this.redraw(); this.onChange && this.onChange(this.strokes); }
   redraw() {
     const { ctx, canvas } = this;
     const w = canvas.width, h = canvas.height;

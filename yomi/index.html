@@ -29,6 +29,7 @@
         <button data-open="search">📚 がくねんべつ いちらん</button>
         <button data-open="history">🕘 りれき・おきにいり</button>
         <button data-open="test">📝 かきとり テスト</button>
+        <button id="handBtn">🤚 ひだりききに する</button>
         <button data-open="about">ℹ️ このアプリについて</button>
       </div>
     </header>
@@ -72,7 +73,7 @@
       <button class="big green" id="undoBtn" disabled>↩︎ 1もじ もどす</button>
       <button class="big blue" id="searchBtn">🔍 しらべる</button>
     </div>
-    <p class="message" id="message">よみを ひらがなで 入れてね</p>
+    <p class="message" id="message" role="status">よみを ひらがなで 入れてね</p>
   </section>
 
   <!-- 右：結果 -->
@@ -130,7 +131,7 @@
     <button class="close" data-close>とじる</button>
   </div>
   <p class="prompt" id="practicePrompt" hidden></p>
-  <p class="feedback" id="practiceFeedback">&nbsp;</p>
+  <p class="feedback" id="practiceFeedback" role="status">&nbsp;</p>
   <div class="pad practice-pad" id="practicePad">
     <svg class="grid" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
       <line x1="50" y1="0" x2="50" y2="100"/><line x1="0" y1="50" x2="100" y2="50"/>
@@ -170,13 +171,17 @@
       <li>かきじゅん データ：<a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a>（© Ulrich Apel, CC BY-SA 3.0）をもとに作成</li>
       <li>よみの しょうごう：KANJIDIC2（© EDRDG, CC BY-SA 4.0）</li>
       <li>とくべつな よみ：常用漢字表の 付表 など</li>
+      <li>ことば：<a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" target="_blank" rel="noopener">JMdict</a>（© EDRDG, CC BY-SA 4.0）から よく使う語を えらんだもの</li>
       <li>いみ・れいぶん・四字じゅくご・ことわざ の せつめいは したがきです。まちがいを みつけたら おしえてください。</li>
     </ul>
   </div>
 </dialog>
 
+<script src="../profiles.js"></script>
 <script src="../handwriting.js"></script>
+<script src="../helpers.js"></script>
 <script src="../common.js"></script>
+<script src="../more.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

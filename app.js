@@ -7,14 +7,14 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const S = {
-  dict: {}, ordered: [], raw: {}, norm: {}, info: {}, antonyms: {}, idiomMap: {},
+  furi: null, dict: {}, ordered: [], raw: {}, norm: {}, info: {}, antonyms: {}, idiomMap: {},
   selected: null, candidates: [],
 };
 
 /* ---------------- 保存（りれき・おきにいり） ---------------- */
 const Store = {
-  get(key) { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; } },
-  set(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* 保存できない環境 */ } },
+  get(key) { try { return JSON.parse(LS.get(key) || '[]'); } catch { return []; } },
+  set(key, v) { try { LS.set(key, JSON.stringify(v)); } catch { /* 保存できない環境 */ } },
   record(k) { const h = this.get('history').filter((x) => x !== k); h.unshift(k); this.set('history', h.slice(0, 100)); },
   isFav(k) { return this.get('favorites').includes(k); },
   toggleFav(k) {
@@ -26,12 +26,12 @@ const Store = {
 
 /* ---------------- 設定（かんたん／ふつう） ---------------- */
 const Settings = {
-  get standard() { try { return localStorage.getItem('standardExplanation') === '1'; } catch { return false; } },
-  set standard(v) { try { localStorage.setItem('standardExplanation', v ? '1' : '0'); } catch { /* 保存できない環境 */ } },
+  get standard() { try { return LS.get('standardExplanation') === '1'; } catch { return false; } },
+  set standard(v) { try { LS.set('standardExplanation', v ? '1' : '0'); } catch { /* 保存できない環境 */ } },
 };
 Object.defineProperty(Settings, 'testGrade', {
-  get() { try { return +(localStorage.getItem('testGrade') || 1); } catch { return 1; } },
-  set(v) { try { localStorage.setItem('testGrade', String(v)); } catch { /* 保存できない環境 */ } },
+  get() { try { return +(LS.get('testGrade') || Profiles.current.grade || 1); } catch { return 1; } },
+  set(v) { try { LS.set('testGrade', String(v)); } catch { /* 保存できない環境 */ } },
 });
 const meaningOf = (x) => (Settings.standard ? (x.meaningStd || x.meaning) : x.meaning);
 
@@ -89,7 +89,9 @@ let mainPad, recogTimer;
 const START_MSG = 'マスの なかに かんじを 1もじ かいてね';
 
 function onMainChange(strokes) {
-  $('#undoBtn').disabled = !strokes.length;
+  const back = !strokes.length && !!mainPad.cleared;   // 「けす」を まちがえて おしたとき
+  $('#undoBtn').disabled = !strokes.length && !back;
+  $('#undoBtn').textContent = back ? '↩︎ もとに もどす' : '↩︎ 1かく もどす';
   $('#searchBtn').disabled = !strokes.length;
   clearTimeout(recogTimer);
   if (!strokes.length) {
@@ -105,6 +107,7 @@ function runRecognition() {
   clearTimeout(recogTimer);
   const strokes = mainPad.strokes;
   if (!strokes.length) return;
+  if (!Object.keys(S.norm).length) { $('#message').textContent = 'てがきの じゅんびちゅう… そのまま まってね'; return; }
   S.candidates = recognize(strokes);
   renderCandidates();
   if (S.candidates.length) {
@@ -165,7 +168,7 @@ function renderCard() {
       <div class="kanji-box">${esc(k)}</div>
       <div class="head-right">
         <div class="meaning-head">
-          <div class="meaning"><span class="label bg-orange">いみ</span><span${Settings.standard || sameText ? '' : ' class="wakachi"'}>${esc(meaningOf(e))}</span></div>
+          <div class="meaning"><span class="label bg-orange">いみ</span><span${Settings.standard || sameText ? '' : ' class="wakachi"'}>${meaningHtml(e)}</span></div>
           ${sameText ? '' : `<div class="tabs mini" role="group" aria-label="せつめいの むずかしさ">
             <button class="tab${Settings.standard ? '' : ' active'}" data-level="easy">かんたん</button>
             <button class="tab${Settings.standard ? ' active' : ''}" data-level="std">ふつう</button>
@@ -184,7 +187,7 @@ function renderCard() {
       <button class="action blue" data-act="speak"><span class="ico">🔊</span>よみあげ</button>
       <button class="action orange" data-act="order"><span class="ico">▶️</span>かきじゅん</button>
       <button class="action green" data-act="practice"><span class="ico">✏️</span>れんしゅう</button>
-      <button class="action yellow" data-act="fav"><span class="ico">${fav ? '★' : '☆'}</span>おきにいり</button>
+      <button class="action yellow" data-act="fav" aria-pressed="${fav}"><span class="ico">${fav ? '★' : '☆'}</span>おきにいり</button>
     </div>
     <hr>
     ${specialChips(k).length ? row('とくべつ', 'teal', chips(specialChips(k))) : ''}
@@ -207,8 +210,8 @@ function onCardClick(ev) {
   if (btn.dataset.idiom) { openIdiom(btn.dataset.idiom); return; }
   switch (btn.dataset.act) {
     case 'speak': speak(speechText(S.dict[k])); break;
-    case 'order': openOrder(k); break;
-    case 'practice': openPractice(k, 'trace'); break;
+    case 'order': withStrokes(() => openOrder(k)); break;
+    case 'practice': withStrokes(() => openPractice(k, 'trace')); break;
     case 'report': openReport(k); break;
     case 'fav': Store.toggleFav(k); renderCard(); break;
   }
@@ -229,7 +232,7 @@ function openIdiom(text) {
   currentIdiom = i;
   $('#idiomText').textContent = i.text;
   $('#idiomReading').textContent = i.reading;
-  $('#idiomMeaning').textContent = meaningOf(i);
+  $('#idiomMeaning').innerHTML = meaningHtml(i);
   openDialog('#dlgIdiom');
 }
 
@@ -237,12 +240,30 @@ function openIdiom(text) {
 let searchGrade = 1;
 const toHira = (s) => s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 function renderSearch() {
-  const q = toHira($('#readingInput').value.trim());
+  const typed = $('#readingInput').value.trim();
+  const q = toQuery(typed);
   let list;
-  if (q) {
-    list = S.ordered.filter((e) => [...e.onyomi, ...e.kunyomi.map((r) => r.replace(/[()]/g, ''))].some((r) => toHira(r).startsWith(q))
-      || (S.specialMap[e.kanji] || []).some((w) => w.reading === q));
-    $('#searchInfo').textContent = `「${$('#readingInput').value.trim()}」と よむ かんじ（${list.length}じ）`;
+  if (!typed && Browse.render()) return;
+  if (typed) {
+    Browse.hide(true);
+    const ks = kanjiIn(q);
+    const kunOf = (e) => e.kunyomi.map((r) => r.replace(/[()]/g, ''));
+    let info = `「${typed}」と よむ かんじ`;
+    if (ks.length) { list = ks.map((k) => S.dict[k]); info = `「${typed}」の かんじ`; }   // 漢字で 入れたとき
+    else if (!q) list = [];
+    else if (Browse.byName(q).length) {   // 「さんずい」
+      const rs = Browse.byName(q);
+      list = rs.flatMap((g) => g.list);
+      info = `ぶしゅ「${q}」の かんじ`;
+    } else {
+      list = S.ordered.filter((e) => [...e.onyomi, ...kunOf(e)].some((r) => toHira(r).startsWith(q))
+        || (S.specialMap[e.kanji] || []).some((w) => w.reading === q));
+    }
+    if (q && !list.length) {   // 「たべます」→ 食べる
+      list = S.ordered.filter((e) => e.kunyomi.some((r) => r.includes('(') && inflectsTo(q, r.replace(/[()]/g, ''))));
+      if (list.length) info = `「${typed}」の もとの かたちは これかな？`;
+    }
+    $('#searchInfo').textContent = `${info}（${list.length}じ）`;
     $('#gradeTabs').hidden = true;
   } else {
     list = S.ordered.filter((e) => e.grade === searchGrade);
@@ -336,7 +357,7 @@ async function stepOrder() {
 }
 
 /* ---------------- 練習・テスト ---------------- */
-const P = { kanji: null, mode: 'trace', done: 0, mistakes: 0, strokeMistakes: 0, hinted: false, gaveUp: false, pad: null, onNext: null, hintPath: null };
+const P = { kanji: null, mode: 'trace', done: 0, mistakes: 0, strokeMistakes: 0, hinted: false, gaveUp: false, pad: null, onNext: null, hintPath: null, pairs: [] };
 
 function openPractice(k, mode, opts = {}) {
   P.kanji = k; P.mode = mode; P.onNext = opts.onNext || null;
@@ -349,10 +370,10 @@ function openPractice(k, mode, opts = {}) {
 }
 function practiceStrokes() { return S.raw[P.kanji] || []; }
 function restartPractice() {
-  P.done = 0; P.mistakes = 0; P.strokeMistakes = 0; P.hinted = false; P.gaveUp = false;
+  P.done = 0; P.mistakes = 0; P.strokeMistakes = 0; P.hinted = false; P.gaveUp = false; P.pairs = [];
   $('#practiceHint').disabled = false; $('#practiceRestart').disabled = false;
   setFeedback('', true);
-  $('#practiceTitle').textContent = P.onNext ? (T.review ? 'にがてな 字の ふくしゅう' : 'かきとり テスト') : (P.mode === 'trace' ? 'なぞって れんしゅう' : '見ないで かいてみよう');
+  $('#practiceTitle').textContent = P.onNext ? `${T.review ? 'にがてな 字の ふくしゅう' : 'かきとり テスト'}（${T.index + 1} / ${T.questions.length}）` : (P.mode === 'trace' ? 'なぞって れんしゅう' : '見ないで かいてみよう');
   document.querySelectorAll('#practiceTabs .tab').forEach((t) => t.classList.toggle('active', t.dataset.mode === P.mode));
   $('#practiceDone').hidden = true;
   $('#practiceNext').textContent = 'わからない →';
@@ -398,9 +419,10 @@ function judge(points) {
   let len = 0;
   for (let i = 1; i < user.length; i++) len += dist2(user[i], user[i - 1]);
   if (len < 0.03) return false;
-  const th = P.mode === 'trace' ? 0.15 : 0.2;
   const target = strokes[P.done];
-  if (strokeDist(user, target) < th) {
+  const result = judgeStroke(user, strokes, P.done, { trace: P.mode === 'trace', pairs: P.pairs });
+  if (result === 'ok') {
+    P.pairs.push([user, target]);
     P.done++; P.strokeMistakes = 0;
     const msgs = ['いいね！', 'そのちょうし！', 'じょうず！'];
     setFeedback(P.done >= strokes.length ? 'できた！' : msgs[Math.floor(Math.random() * msgs.length)], true);
@@ -409,8 +431,8 @@ function judge(points) {
     return true;
   }
   P.mistakes++; P.strokeMistakes++;
-  if (strokeDist(user.slice().reverse(), target) < th) setFeedback('かく むきが ぎゃくだよ', false);
-  else if (strokes.some((s, j) => j > P.done && strokeDist(user, s) < th)) setFeedback('かきじゅんが ちがうよ', false);
+  if (result === 'reverse') setFeedback('かく むきが ぎゃくだよ', false);
+  else if (result === 'order') setFeedback('かきじゅんが ちがうよ', false);
   else setFeedback('もういちど かいてみよう', false);
   if (P.mode === 'trace' || P.strokeMistakes >= 2) showHint();
   return false;
@@ -422,6 +444,7 @@ function finishPractice() {
   o.innerHTML = `<div class="mark">${perfect ? '💮' : '⭕️'}</div><div>${perfect ? 'かんぺき！' : P.mistakes ? `できたね！（まちがい ${P.mistakes}かい）` : 'ヒントを 見て できたね！'}</div>`;
   $('#practiceHint').disabled = true;
   o.hidden = false;
+  Records.add(P.kanji, P.mode, !P.hinted && P.mistakes < 2);
   $('#practiceNext').textContent = 'つぎへ →';
 }
 
@@ -445,7 +468,7 @@ async function showAnswer() {
 }
 
 /* ---------------- 書き取りテスト ---------------- */
-const T = { grade: Settings.testGrade, questions: [], index: 0, results: [] };
+const T = { grade: Settings.testGrade, questions: [], index: 0, results: [], asked: new Set() };
 function renderTestSetup() {
   $('#testBody').innerHTML = `
     <p class="sub">どの がくねんの かんじに する？</p>
@@ -458,8 +481,15 @@ function testPrompt(e) {
 }
 function startTest(reviewList) {
   T.review = !!reviewList;
-  const pool = reviewList || S.ordered.filter((e) => e.grade === T.grade && S.raw[e.kanji]);
-  T.questions = pool.sort(() => Math.random() - 0.5).slice(0, 5);
+  let pool = reviewList && [...reviewList];
+  if (!pool) {
+    const all = S.ordered.filter((e) => e.grade === T.grade && S.raw[e.kanji]);
+    pool = all.filter((e) => !T.asked.has(e.kanji));   // 出したばかりの 字は つづけて 出さない
+    if (pool.length < 5) { all.forEach((e) => T.asked.delete(e.kanji)); pool = all; }
+  }
+  T.questions = [];
+  while (T.questions.length < 5 && pool.length) T.questions.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  T.questions.forEach((e) => T.asked.add(e.kanji));
   T.index = 0; T.results = [];
   $('#dlgTest').close();
   nextQuestion();
@@ -491,11 +521,9 @@ function showTestResult() {
 /* ---------------- 起動 ---------------- */
 async function main() {
   const get = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); });
-  const [kanji, strokes, extras, special] = await Promise.all([get('data/kanji.json'), get('data/strokes.json'), get('data/extras.json'), get('data/special.json')]);
+  const [kanji, extras, special] = await Promise.all([get('data/kanji.json'), get('data/extras.json'), get('data/special.json')]);
   kanji.forEach((e) => { S.dict[e.kanji] = e; });
   S.ordered = kanji.map((e, i) => [e, i]).sort((a, b) => a[0].grade - b[0].grade || a[1] - b[1]).map((x) => x[0]);
-  S.raw = strokes;
-  for (const [k, s] of Object.entries(strokes)) S.norm[k] = normalize(s);
   buildSpecial(special);
   S.info = extras.info || {};
   S.antonyms = extras.antonyms || {};
@@ -504,6 +532,8 @@ async function main() {
   }
 
   setupCommon();
+  setupMore();
+  setupHelpers();
 
   $('#loading').hidden = true;
   $('#app').hidden = false;
@@ -513,6 +543,7 @@ async function main() {
 
   $('#clearBtn').onclick = () => { commitRecord(); mainPad.clear(); };
   window.addEventListener('pagehide', commitRecord);
+  window.beforeProfileSwitch = commitRecord;   // 書いた字は 前の人の りれきへ
   $('#undoBtn').onclick = () => mainPad.undo();
   $('#searchBtn').onclick = () => { runRecognition(); commitRecord(); scrollToCard(); };
   $('#candidates').onclick = (ev) => { const b = ev.target.closest('button'); if (b) { select(b.dataset.k); scrollToCard(); } };
@@ -533,6 +564,7 @@ async function main() {
   };
 
   // さがす
+  Browse.setup(renderSearch);
   $('#readingInput').oninput = renderSearch;
   $('#gradeTabs').onclick = (ev) => { const b = ev.target.closest('button'); if (b) { searchGrade = +b.dataset.g; renderSearch(); } };
   $('#searchGrid').onclick = (ev) => { const b = ev.target.closest('button'); if (b) { $('#dlgSearch').close(); select(b.dataset.k); } };
@@ -555,7 +587,11 @@ async function main() {
     if (!P.onNext) return;
     if (P.done < practiceStrokes().length && !P.gaveUp) showAnswer(); else P.onNext();
   };
-  $('#dlgPractice').addEventListener('close', () => { if (P.onNext && T.index < T.questions.length) { T.questions = []; } P.onNext = null; });
+  $('#dlgPractice').addEventListener('close', () => {
+    const quit = P.onNext && T.index < T.questions.length;   // テストの とちゅうで とじた
+    P.onNext = null;
+    if (quit) { T.questions = []; if (T.results.length) showTestResult(); }
+  });
 
   // テスト
   $('#testBody').onclick = (ev) => {
@@ -563,7 +599,7 @@ async function main() {
     if (!b) return;
     if (b.dataset.g) { T.grade = Settings.testGrade = +b.dataset.g; renderTestSetup(); }
     if (b.dataset.retry) openPractice(b.dataset.retry, 'trace');
-    if (b.id === 'testStart' || b.id === 'testAgain') startTest();
+    if (b.id === 'testStart' || b.id === 'testAgain') withStrokes(startTest);
     if (b.id === 'reviewMore') { $('#dlgTest').close(); Review.start(); }
     if (b.id === 'reviewList') { $('#dlgTest').close(); Review.render(); openDialog('#dlgReview'); }
     if (b.id === 'testSetup') renderTestSetup();
@@ -571,12 +607,15 @@ async function main() {
 
   $('#idiomSpeak').onclick = () => currentIdiom && speak(currentIdiom.reading + '。' + meaningOf(currentIdiom));
 
-  if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
-  }
+  // 書き順は 5MBと 大きいので、画面を 出してから 読みこむ
+  Strokes.onReady = () => {
+    for (const [k, s] of Object.entries(S.raw)) S.norm[k] = normalize(s);
+    if (mainPad.strokes.length) runRecognition();
+    // オフライン用の ほぞんは、じぶんの 読みこみと ぶつからないよう さいごに はじめる
+    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  };
+  loadStrokes('data/strokes.json');
+  loadFurigana('data/furigana.json');
 }
 
-main().catch((err) => {
-  console.error(err);
-  $('#loading').textContent = 'データを よみこめませんでした。ページを よみなおしてください。';
-});
+main().catch(showLoadError);

@@ -18,4 +18,11 @@ https://creativecommons.org/licenses/by-sa/3.0/deed.ja
 - **学年**
   文部科学省「学年別漢字配当表」（2020年度から実施）にもとづいています。
 
+`words.json`（よみ版のことば）は、JMdict（Electronic Dictionary Research and Development Group, CC BY-SA 4.0）から、
+よく使う印の付いた常用漢字の語を抜き出し、子ども向けでない語を除いたものです。このファイルは **CC BY-SA 4.0** で提供します。
+https://creativecommons.org/licenses/by-sa/4.0/deed.ja
+https://www.edrdg.org/edrdg/licence.html
+
+`furigana.json`（「ふつう」の説明のふりがな）は、このプロジェクトで作成したものです（CC BY-SA 3.0）。
+
 `special.json`（特別な読み）は、常用漢字表の付表の語と、広く使われる読み5語をまとめたものです。

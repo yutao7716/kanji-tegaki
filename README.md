@@ -18,6 +18,11 @@ iPad・スマホ・パソコンのブラウザで、インストールせずに�
 - **書き取りテスト**：学年を選んで5問
 - **さがす**：学年別の一覧、読みからの検索
 - **りれき・おきにいり**：この端末の中だけに保存
+- **つかう 人の切り替え**：きょうだいなど最大6人まで、りれき・にがてな字・記録を別々に保存
+- **部首・画数でさがす**：読み方が分からない字も一覧から探せます
+- **おうちの人向けの記録**：練習した字・見ないで書けた字・この7日の回数・学年ごとの進みぐあい
+- **れんしゅうプリント**：選んだ字（10字まで）を A4 に印刷
+- **ふりがな**：「ふつう」の説明で、その人の学年より上の漢字にふりがな
 
 収録：常用漢字 2,136字（小学校で習う 1,026字〔2020年度からの学年別漢字配当表〕＋ 中学・高校で習う 1,110字）。Web版・iPad版とも同じです。
 
@@ -27,7 +32,10 @@ iPad・スマホ・パソコンのブラウザで、インストールせずに�
 |---|---|
 | `index.html` `app.js` `style.css` `sw.js` | Web版（GitHub Pages でそのまま公開） |
 | `handwriting.js` | 手書きの認識と、手書きマス（てがき版・よみ版 共通） |
+| `helpers.js` | ローマ字・漢字での入力、練習の判定、ひだりきき、データの読みこみ（てがき版・よみ版 共通） |
 | `common.js` | にがてな字の復習、まちがい報告、特別な読み（てがき版・よみ版 共通） |
+| `profiles.js` | つかう人の切り替えと、人ごとの保存 |
+| `more.js` | ふりがな、部首・画数でさがす、記録、プリント |
 | `yomi/` | よみ（ひらがな）で さがす版（Web版。`data/` を共通で使う） |
 | `data/` | 辞書・書き順・熟語データ（Web版用） |
 | `ios/` | iPad版（Swift / SwiftUI の Xcode プロジェクト） |
@@ -54,6 +62,7 @@ python3 -m http.server 8000
 ## ライセンスと出典
 
 - プログラム（`*.html` `*.js` `*.css` `*.swift`）：MIT License（[LICENSE](LICENSE)）
+- ことばの一覧（`data/words.json`）：JMdict（© Electronic Dictionary Research and Development Group, CC BY-SA 4.0）から抜き出したもの
 - データ（`data/` と `ios/KanjiTegaki/*.json`）：CC BY-SA 3.0（[data/LICENSE-DATA.md](data/LICENSE-DATA.md)）
   - 書き順データは [KanjiVG](https://kanjivg.tagaini.net/)（© Ulrich Apel, CC BY-SA 3.0）をもとに作成
   - 読みは KANJIDIC2（© Electronic Dictionary Research and Development Group, CC BY-SA 4.0）と照合

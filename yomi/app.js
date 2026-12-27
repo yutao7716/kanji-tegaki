@@ -8,14 +8,14 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const S = {
-  dict: {}, ordered: [], raw: {}, norm: {}, info: {}, antonyms: {}, idiomMap: {},
-  selected: null, query: '', view: 'kanji', word: null, readings: {}, words: [],
+  furi: null, dict: {}, ordered: [], raw: {}, norm: {}, info: {}, antonyms: {}, idiomMap: {},
+  selected: null, query: '', view: 'kanji', word: null, readings: {}, words: [], dictWords: [],
 };
 
 /* ---------------- 保存（りれき・おきにいり） ---------------- */
 const Store = {
-  get(key) { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; } },
-  set(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* 保存できない環境 */ } },
+  get(key) { try { return JSON.parse(LS.get(key) || '[]'); } catch { return []; } },
+  set(key, v) { try { LS.set(key, JSON.stringify(v)); } catch { /* 保存できない環境 */ } },
   record(k) { const h = this.get('history').filter((x) => x !== k); h.unshift(k); this.set('history', h.slice(0, 100)); },
   isFav(k) { return this.get('favorites').includes(k); },
   toggleFav(k) {
@@ -27,20 +27,20 @@ const Store = {
 
 /* ---------------- 設定（かんたん／ふつう） ---------------- */
 const Settings = {
-  get standard() { try { return localStorage.getItem('standardExplanation') === '1'; } catch { return false; } },
-  set standard(v) { try { localStorage.setItem('standardExplanation', v ? '1' : '0'); } catch { /* 保存できない環境 */ } },
+  get standard() { try { return LS.get('standardExplanation') === '1'; } catch { return false; } },
+  set standard(v) { try { LS.set('standardExplanation', v ? '1' : '0'); } catch { /* 保存できない環境 */ } },
 };
 Object.defineProperty(Settings, 'maxGrade', {
-  get() { try { return +(localStorage.getItem('yomiMaxGrade') || 7); } catch { return 7; } },
-  set(v) { try { localStorage.setItem('yomiMaxGrade', String(v)); } catch { /* 保存できない環境 */ } },
+  get() { try { return +(LS.get('yomiMaxGrade') || 7); } catch { return 7; } },
+  set(v) { try { LS.set('yomiMaxGrade', String(v)); } catch { /* 保存できない環境 */ } },
 });
 Object.defineProperty(Settings, 'inputMode', {
-  get() { try { return localStorage.getItem('yomiInputMode') || 'keys'; } catch { return 'keys'; } },
-  set(v) { try { localStorage.setItem('yomiInputMode', v); } catch { /* 保存できない環境 */ } },
+  get() { try { return LS.get('yomiInputMode') || 'keys'; } catch { return 'keys'; } },
+  set(v) { try { LS.set('yomiInputMode', v); } catch { /* 保存できない環境 */ } },
 });
 Object.defineProperty(Settings, 'testGrade', {
-  get() { try { return +(localStorage.getItem('testGrade') || 1); } catch { return 1; } },
-  set(v) { try { localStorage.setItem('testGrade', String(v)); } catch { /* 保存できない環境 */ } },
+  get() { try { return +(LS.get('testGrade') || Profiles.current.grade || 1); } catch { return 1; } },
+  set(v) { try { LS.set('testGrade', String(v)); } catch { /* 保存できない環境 */ } },
 });
 const meaningOf = (x) => (Settings.standard ? (x.meaningStd || x.meaning) : x.meaning);
 
@@ -147,8 +147,7 @@ function renderKeyboard() {
 
 /* ---------------- 読みの さくいん ---------------- */
 const isKanjiIn = (s) => [...s].some((c) => S.dict[c]);
-const kanjiOf = (s) => [...new Set([...s].filter((c) => S.dict[c]))];
-const cleanQuery = (s) => toHira(s).replace(/[^ぁ-ゖー]/g, '');
+const kanjiOf = kanjiIn;
 
 function buildIndex() {
   S.readings = {};   // 漢字 → [{key, stem, kind, label}]
@@ -175,12 +174,27 @@ function buildIndex() {
     }
   }
   for (const i of Object.values(S.idiomMap).flat()) add({ text: i.text, reading: i.reading.replace(/[・ ]/g, ''), idiom: i });
+  // 辞書の ことば（data/words.json が とどいてから）
+  for (const [text, reading] of S.dictWords) add({ text, reading });
   // ことばの学年 ＝ ふくまれる漢字の いちばん上の学年
   S.words.forEach((w) => { w.grade = Math.max(...kanjiOf(w.text).map((k) => S.dict[k].grade)); });
 }
 
+// ことばは 多いので、画面を 出してから 読みこむ
+async function loadWords(url) {
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(url);
+    S.dictWords = await r.json();
+    buildIndex();
+    if (S.query) onQueryChange();
+  } catch (err) { console.error(err); }   // なくても これまでの ことばは しらべられる
+}
+
 function searchKanji(q) {
   const exact = [], prefix = [];
+  // 漢字で 入れたとき（ペンの 手書き入力や、変換した あと）は、その漢字を そのまま 見せる
+  if (isKanjiIn(q)) return { exact: kanjiOf(q).map((k) => ({ k, r: S.readings[k].find((r) => r.kind === 'kun') || S.readings[k][0] })), prefix };
   for (const e of S.ordered) {
     if (e.grade > Settings.maxGrade) continue;
     const rs = S.readings[e.kanji];
@@ -193,6 +207,10 @@ function searchKanji(q) {
 }
 
 function searchWords(q) {
+  if (isKanjiIn(q)) {
+    const has = S.words.filter((w) => w.text.includes(q));
+    return { exact: has.filter((w) => w.text === q), prefix: has.filter((w) => w.text !== q).sort((a, b) => a.text.length - b.text.length) };
+  }
   const ws = S.words.filter((w) => w.grade <= Settings.maxGrade);
   const exact = ws.filter((w) => w.reading === q);
   const prefix = ws.filter((w) => w.reading !== q && w.reading.startsWith(q))
@@ -201,21 +219,6 @@ function searchWords(q) {
 }
 
 /* ---------------- メイン画面 ---------------- */
-// 「たべます」「はしった」→ 食べる・走る。うしろの かたちが かわった よみから もとの 漢字を さがす
-const ENDINGS = {
-  う: 'わいえおっ', く: 'かきけこい', ぐ: 'がぎげごい', す: 'さしせそ', つ: 'ちてとたっ', ぬ: 'なにねのん',
-  ぶ: 'ばびべぼん', む: 'まみめもん', る: 'らりれろっまなたてよさ', い: 'くかけさそな',
-};
-// 「よ（む）」のように 1もじの ごかんは、まちがいが ふえないよう かたちを しぼる
-const ONBIN = { う: 'っ[たて]', つ: 'っ[たて]', る: 'っ[たて]', く: 'い[たて]', ぐ: 'い[だで]', む: 'ん[だで]', ぶ: 'ん[だで]', ぬ: 'ん[だで]', す: 'し[たて]' };
-const I_ROW = { う: 'い', く: 'き', ぐ: 'ぎ', す: 'し', つ: 'ち', ぬ: 'に', ぶ: 'び', む: 'み', る: 'り' };
-function inflectsTo(q, key) {
-  const base = key.slice(0, -1), last = key.slice(-1), rest = q.slice(base.length);
-  if (!ENDINGS[last] || !rest || !q.startsWith(base)) return false;
-  if (key === 'いく' && /^っ[たて]/.test(rest)) return true;   // 行く → 行った
-  if (base.length >= 2) return ENDINGS[last].includes(rest[0]);
-  return base.length === 1 && !!ONBIN[last] && new RegExp(`^(${ONBIN[last]}|${I_ROW[last]}(ます|ました|ません)$)`).test(rest);
-}
 function searchInflected(q) {
   const out = [];
   for (const e of S.ordered) {
@@ -251,8 +254,8 @@ const START_MSG = 'よみを ひらがなで 入れてね';
 const SAMPLES = ['やま', 'はな', 'がっこう', 'うみ', 'そら', 'こう'];
 
 function setQuery(v) {
-  const q = cleanQuery(v);
-  $('#kanaInput').value = q;
+  const shown = toKanaInput(v), q = toQuery(v);
+  if ($('#kanaInput').value !== shown) $('#kanaInput').value = shown;
   S.query = q;
   onQueryChange();
 }
@@ -266,7 +269,7 @@ function onQueryChange() {
     const nK = kr.exact.length + kr.prefix.length + infl.length, nW = wr.exact.length + wr.prefix.length;
     if (!nK && nW) S.view = 'word';
     else if (nK && !nW) S.view = 'kanji';
-    else S.view = !kr.exact.length && wr.exact.length ? 'word' : 'kanji';   // まえに見ていた タブに ひっぱられない
+    else S.view = wr.exact.length && (!kr.exact.length || (isKanjiIn(q) && [...q].length > 1)) ? 'word' : 'kanji';   // まえに見ていた タブに ひっぱられない
   } else S.view = 'kanji';
   $('#clearBtn').disabled = !q;
   $('#undoBtn').disabled = !q;
@@ -280,7 +283,7 @@ function renderResults() {
   if (!q) {
     $('#resultTitle').textContent = '';
     box.innerHTML = `<div class="card welcome">
-      <p>ひだりの キーボードか てがきで <b>よみ</b> を 入れると、その よみの かんじが でてくるよ。</p>
+      <p>キーボードか てがきで <b>よみ</b> を 入れると、その よみの かんじが でてくるよ。</p>
       <p class="sub">ためしに おしてみよう</p>
       <div class="chips">${SAMPLES.map((s) => `<button class="chip sample" data-sample="${s}">${s}</button>`).join('')}</div>
     </div>`;
@@ -304,7 +307,7 @@ function renderResults() {
     return;
   }
   if (S.view === 'kanji') {
-    $('#resultTitle').textContent = kr.exact.length ? `「${q}」と よむ かんじ` : infl.length ? `「${q}」の かんじ` : `「${q}」で はじまる よみ`;
+    $('#resultTitle').textContent = isKanjiIn(q) ? `「${q}」の かんじ` : kr.exact.length ? `「${q}」と よむ かんじ` : infl.length ? `「${q}」の かんじ` : `「${q}」で はじまる よみ`;
     const item = ({ k, r }) => `<button class="cand kcand${k === S.selected && !S.word ? ' selected' : ''}" data-k="${esc(k)}">
       <span class="ck">${esc(k)}</span><span class="cr ${r.kind}">${esc(r.kind === 'on' ? r.label : r.label.replace(/\(/, '（').replace(/\)/, '）'))}</span></button>`;
     let html = inflectedHtml(infl);
@@ -317,14 +320,14 @@ function renderResults() {
     box.innerHTML = html || `<div class="card empty-card">「${esc(q)}」と よむ かんじは みつからなかったよ。${Settings.maxGrade < 7 ? '<br>「ぜんぶ」に すると みつかるかも。' : ''}</div>`;
     $('#message').textContent = nK ? 'しらべたい かんじを おしてね' : 'よみを たしかめてね';
   } else {
-    $('#resultTitle').textContent = wr.exact.length ? `「${q}」と よむ ことば` : `「${q}」で はじまる ことば`;
+    $('#resultTitle').textContent = isKanjiIn(q) ? `「${q}」の ことば` : wr.exact.length ? `「${q}」と よむ ことば` : `「${q}」で はじまる ことば`;
     const item = (w) => `<button class="word${S.word && S.word.text === w.text && S.word.reading === w.reading ? ' selected' : ''}" data-w="${esc(w.text)}|${esc(w.reading)}">
       <span class="wt">${esc(w.text)}</span><span class="wr">${esc(w.reading)}</span>${w.idiom ? `<span class="wk">${w.idiom.kind === 'yoji' ? '四字' : 'ことわざ'}</span>` : w.special ? '<span class="wk">とくべつ</span>' : ''}</button>`;
     let html = '';
     if (wr.exact.length) html += `<div class="group-title">ぴったり</div><div class="wgrid">${wr.exact.map(item).join('')}</div>`;
     if (wr.prefix.length) {
       const shown = wr.prefix.slice(0, 80);
-      html += `<div class="group-title">「${q}」で はじまる</div><div class="wgrid">${shown.map(item).join('')}</div>`;
+      html += `<div class="group-title">${isKanjiIn(q) ? `「${q}」を つかう ことば` : `「${q}」で はじまる`}</div><div class="wgrid">${shown.map(item).join('')}</div>`;
     }
     box.innerHTML = html || `<div class="card empty-card">「${esc(q)}」の ことばは みつからなかったよ。<br>「かんじ」の ほうも 見てみてね。</div>`;
     $('#message').textContent = nW ? 'ことばを おすと かんじが わかるよ' : 'よみを たしかめてね';
@@ -362,7 +365,7 @@ function renderWordPanel() {
       <div><div class="word-text">${esc(w.text)}</div><div class="word-reading">${esc(w.reading)}</div></div>
       <button class="pill blue" data-wspeak>🔊 よみあげ</button>
     </div>
-    ${w.idiom ? `<p class="idiom-meaning">${esc(meaningOf(w.idiom))}</p>` : ''}
+    ${w.idiom ? `<p class="idiom-meaning">${meaningHtml(w.idiom)}</p>` : ''}
     ${w.special ? '<p class="sub">漢字 1字ずつの よみではなく、ことば ぜんたいで こう よむよ。</p>' : ''}
     <div class="word-kanji"><span class="label bg-orange">つかっている かんじ</span>
       <div class="chips">${ks.map((k) => `<button class="cand${k === S.selected ? ' selected' : ''}" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div>
@@ -388,7 +391,9 @@ let kanaPad, kanaTimer;
 const HW_START = 'マスに ひらがなを 1もじ かいてね';
 
 function onKanaChange(strokes) {
-  $('#hwUndo').disabled = !strokes.length;
+  const back = !strokes.length && !!kanaPad.cleared;
+  $('#hwUndo').disabled = !strokes.length && !back;
+  $('#hwUndo').textContent = back ? '↩︎ もとに もどす' : '↩︎ 1かく もどす';
   $('#hwClear').disabled = !strokes.length;
   clearTimeout(kanaTimer);
   if (!strokes.length) { renderKanaCands([]); return; }
@@ -408,7 +413,7 @@ function renderKanaCands(list) {
 function addKana(k) {
   if ([...S.query].length >= 12) return;
   setQuery(S.query + k);
-  kanaPad.clear();
+  kanaPad.clear(false);
 }
 function setInputMode(mode) {
   Settings.inputMode = mode;
@@ -447,7 +452,7 @@ function renderCard() {
       <div class="kanji-box">${esc(k)}</div>
       <div class="head-right">
         <div class="meaning-head">
-          <div class="meaning"><span class="label bg-orange">いみ</span><span${Settings.standard || sameText ? '' : ' class="wakachi"'}>${esc(meaningOf(e))}</span></div>
+          <div class="meaning"><span class="label bg-orange">いみ</span><span${Settings.standard || sameText ? '' : ' class="wakachi"'}>${meaningHtml(e)}</span></div>
           ${sameText ? '' : `<div class="tabs mini" role="group" aria-label="せつめいの むずかしさ">
             <button class="tab${Settings.standard ? '' : ' active'}" data-level="easy">かんたん</button>
             <button class="tab${Settings.standard ? ' active' : ''}" data-level="std">ふつう</button>
@@ -466,7 +471,7 @@ function renderCard() {
       <button class="action blue" data-act="speak"><span class="ico">🔊</span>よみあげ</button>
       <button class="action orange" data-act="order"><span class="ico">▶️</span>かきじゅん</button>
       <button class="action green" data-act="practice"><span class="ico">✏️</span>れんしゅう</button>
-      <button class="action yellow" data-act="fav"><span class="ico">${fav ? '★' : '☆'}</span>おきにいり</button>
+      <button class="action yellow" data-act="fav" aria-pressed="${fav}"><span class="ico">${fav ? '★' : '☆'}</span>おきにいり</button>
     </div>
     <hr>
     ${specialChips(k).length ? row('とくべつ', 'teal', chips(specialChips(k))) : ''}
@@ -488,8 +493,8 @@ function onCardClick(ev) {
   if (btn.dataset.idiom) { openIdiom(btn.dataset.idiom); return; }
   switch (btn.dataset.act) {
     case 'speak': speak(speechText(S.dict[k])); break;
-    case 'order': openOrder(k); break;
-    case 'practice': openPractice(k, 'trace'); break;
+    case 'order': withStrokes(() => openOrder(k)); break;
+    case 'practice': withStrokes(() => openPractice(k, 'trace')); break;
     case 'report': openReport(k); break;
     case 'fav': Store.toggleFav(k); renderCard(); break;
   }
@@ -510,7 +515,7 @@ function openIdiom(text) {
   currentIdiom = i;
   $('#idiomText').textContent = i.text;
   $('#idiomReading').textContent = i.reading;
-  $('#idiomMeaning').textContent = meaningOf(i);
+  $('#idiomMeaning').innerHTML = meaningHtml(i);
   openDialog('#dlgIdiom');
 }
 
@@ -518,6 +523,8 @@ function openIdiom(text) {
 let searchGrade = 1;
 const toHira = (s) => s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 function renderSearch() {
+  if (Browse.render()) return;
+  $('#gradeTabs').hidden = false;
   const list = S.ordered.filter((e) => e.grade === searchGrade);
   $('#searchInfo').textContent = `${gradeLabel(searchGrade)}で ならう かんじ（${list.length}じ）`;
   $('#gradeTabs').innerHTML = GRADES.map((g) => `<button class="tab${g === searchGrade ? ' active' : ''}" data-g="${g}">${gradeShort(g)}</button>`).join('');
@@ -607,7 +614,7 @@ async function stepOrder() {
 }
 
 /* ---------------- 練習・テスト ---------------- */
-const P = { kanji: null, mode: 'trace', done: 0, mistakes: 0, strokeMistakes: 0, hinted: false, gaveUp: false, pad: null, onNext: null, hintPath: null };
+const P = { kanji: null, mode: 'trace', done: 0, mistakes: 0, strokeMistakes: 0, hinted: false, gaveUp: false, pad: null, onNext: null, hintPath: null, pairs: [] };
 
 function openPractice(k, mode, opts = {}) {
   P.kanji = k; P.mode = mode; P.onNext = opts.onNext || null;
@@ -620,10 +627,10 @@ function openPractice(k, mode, opts = {}) {
 }
 function practiceStrokes() { return S.raw[P.kanji] || []; }
 function restartPractice() {
-  P.done = 0; P.mistakes = 0; P.strokeMistakes = 0; P.hinted = false; P.gaveUp = false;
+  P.done = 0; P.mistakes = 0; P.strokeMistakes = 0; P.hinted = false; P.gaveUp = false; P.pairs = [];
   $('#practiceHint').disabled = false; $('#practiceRestart').disabled = false;
   setFeedback('', true);
-  $('#practiceTitle').textContent = P.onNext ? (T.review ? 'にがてな 字の ふくしゅう' : 'かきとり テスト') : (P.mode === 'trace' ? 'なぞって れんしゅう' : '見ないで かいてみよう');
+  $('#practiceTitle').textContent = P.onNext ? `${T.review ? 'にがてな 字の ふくしゅう' : 'かきとり テスト'}（${T.index + 1} / ${T.questions.length}）` : (P.mode === 'trace' ? 'なぞって れんしゅう' : '見ないで かいてみよう');
   document.querySelectorAll('#practiceTabs .tab').forEach((t) => t.classList.toggle('active', t.dataset.mode === P.mode));
   $('#practiceDone').hidden = true;
   $('#practiceNext').textContent = 'わからない →';
@@ -669,9 +676,10 @@ function judge(points) {
   let len = 0;
   for (let i = 1; i < user.length; i++) len += dist2(user[i], user[i - 1]);
   if (len < 0.03) return false;
-  const th = P.mode === 'trace' ? 0.15 : 0.2;
   const target = strokes[P.done];
-  if (strokeDist(user, target) < th) {
+  const result = judgeStroke(user, strokes, P.done, { trace: P.mode === 'trace', pairs: P.pairs });
+  if (result === 'ok') {
+    P.pairs.push([user, target]);
     P.done++; P.strokeMistakes = 0;
     const msgs = ['いいね！', 'そのちょうし！', 'じょうず！'];
     setFeedback(P.done >= strokes.length ? 'できた！' : msgs[Math.floor(Math.random() * msgs.length)], true);
@@ -680,8 +688,8 @@ function judge(points) {
     return true;
   }
   P.mistakes++; P.strokeMistakes++;
-  if (strokeDist(user.slice().reverse(), target) < th) setFeedback('かく むきが ぎゃくだよ', false);
-  else if (strokes.some((s, j) => j > P.done && strokeDist(user, s) < th)) setFeedback('かきじゅんが ちがうよ', false);
+  if (result === 'reverse') setFeedback('かく むきが ぎゃくだよ', false);
+  else if (result === 'order') setFeedback('かきじゅんが ちがうよ', false);
   else setFeedback('もういちど かいてみよう', false);
   if (P.mode === 'trace' || P.strokeMistakes >= 2) showHint();
   return false;
@@ -693,6 +701,7 @@ function finishPractice() {
   o.innerHTML = `<div class="mark">${perfect ? '💮' : '⭕️'}</div><div>${perfect ? 'かんぺき！' : P.mistakes ? `できたね！（まちがい ${P.mistakes}かい）` : 'ヒントを 見て できたね！'}</div>`;
   $('#practiceHint').disabled = true;
   o.hidden = false;
+  Records.add(P.kanji, P.mode, !P.hinted && P.mistakes < 2);
   $('#practiceNext').textContent = 'つぎへ →';
 }
 
@@ -716,7 +725,7 @@ async function showAnswer() {
 }
 
 /* ---------------- 書き取りテスト ---------------- */
-const T = { grade: Settings.testGrade, questions: [], index: 0, results: [] };
+const T = { grade: Settings.testGrade, questions: [], index: 0, results: [], asked: new Set() };
 function renderTestSetup() {
   $('#testBody').innerHTML = `
     <p class="sub">どの がくねんの かんじに する？</p>
@@ -729,8 +738,15 @@ function testPrompt(e) {
 }
 function startTest(reviewList) {
   T.review = !!reviewList;
-  const pool = reviewList || S.ordered.filter((e) => e.grade === T.grade && S.raw[e.kanji]);
-  T.questions = pool.sort(() => Math.random() - 0.5).slice(0, 5);
+  let pool = reviewList && [...reviewList];
+  if (!pool) {
+    const all = S.ordered.filter((e) => e.grade === T.grade && S.raw[e.kanji]);
+    pool = all.filter((e) => !T.asked.has(e.kanji));   // 出したばかりの 字は つづけて 出さない
+    if (pool.length < 5) { all.forEach((e) => T.asked.delete(e.kanji)); pool = all; }
+  }
+  T.questions = [];
+  while (T.questions.length < 5 && pool.length) T.questions.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  T.questions.forEach((e) => T.asked.add(e.kanji));
   T.index = 0; T.results = [];
   $('#dlgTest').close();
   nextQuestion();
@@ -767,10 +783,9 @@ function renderGradeFilter() {
 
 async function main() {
   const get = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); });
-  const [kanji, strokes, extras, kana, special] = await Promise.all([get('../data/kanji.json'), get('../data/strokes.json'), get('../data/extras.json'), get('../data/kana-strokes.json'), get('../data/special.json')]);
+  const [kanji, extras, kana, special] = await Promise.all([get('../data/kanji.json'), get('../data/extras.json'), get('../data/kana-strokes.json'), get('../data/special.json')]);
   kanji.forEach((e) => { S.dict[e.kanji] = e; });
   S.ordered = kanji.map((e, i) => [e, i]).sort((a, b) => a[0].grade - b[0].grade || a[1] - b[1]).map((x) => x[0]);
-  S.raw = strokes;
   buildSpecial(special);
   S.info = extras.info || {};
   S.antonyms = extras.antonyms || {};
@@ -781,6 +796,8 @@ async function main() {
   buildIndex();
 
   setupCommon();
+  setupMore();
+  setupHelpers();
 
   $('#loading').hidden = true;
   $('#app').hidden = false;
@@ -864,6 +881,7 @@ async function main() {
   };
 
   // がくねんべつ いちらん
+  Browse.setup(renderSearch);
   $('#gradeTabs').onclick = (ev) => { const b = ev.target.closest('button'); if (b) { searchGrade = +b.dataset.g; renderSearch(); } };
   $('#searchGrid').onclick = (ev) => { const b = ev.target.closest('button'); if (b) { $('#dlgSearch').close(); select(b.dataset.k); } };
 
@@ -885,7 +903,11 @@ async function main() {
     if (!P.onNext) return;
     if (P.done < practiceStrokes().length && !P.gaveUp) showAnswer(); else P.onNext();
   };
-  $('#dlgPractice').addEventListener('close', () => { if (P.onNext && T.index < T.questions.length) { T.questions = []; } P.onNext = null; });
+  $('#dlgPractice').addEventListener('close', () => {
+    const quit = P.onNext && T.index < T.questions.length;   // テストの とちゅうで とじた
+    P.onNext = null;
+    if (quit) { T.questions = []; if (T.results.length) showTestResult(); }
+  });
 
   // テスト
   $('#testBody').onclick = (ev) => {
@@ -893,7 +915,7 @@ async function main() {
     if (!b) return;
     if (b.dataset.g) { T.grade = Settings.testGrade = +b.dataset.g; renderTestSetup(); }
     if (b.dataset.retry) openPractice(b.dataset.retry, 'trace');
-    if (b.id === 'testStart' || b.id === 'testAgain') startTest();
+    if (b.id === 'testStart' || b.id === 'testAgain') withStrokes(startTest);
     if (b.id === 'reviewMore') { $('#dlgTest').close(); Review.start(); }
     if (b.id === 'reviewList') { $('#dlgTest').close(); Review.render(); openDialog('#dlgReview'); }
     if (b.id === 'testSetup') renderTestSetup();
@@ -903,12 +925,14 @@ async function main() {
 
   setQuery('');
 
-  if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
-  }
+  // 書き順は 5MBと 大きいので、画面を 出してから 読みこむ
+  Strokes.onReady = () => {
+    // オフライン用の ほぞんは、じぶんの 読みこみと ぶつからないよう さいごに はじめる
+    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  };
+  loadStrokes('../data/strokes.json');
+  loadFurigana('../data/furigana.json');
+  loadWords('../data/words.json');
 }
 
-main().catch((err) => {
-  console.error(err);
-  $('#loading').textContent = 'データを よみこめませんでした。ページを よみなおしてください。';
-});
+main().catch(showLoadError);

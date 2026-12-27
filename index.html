@@ -29,6 +29,7 @@
         <button data-open="search">🔍 かんじを さがす</button>
         <button data-open="history">🕘 りれき・おきにいり</button>
         <button data-open="test">📝 かきとり テスト</button>
+        <button id="handBtn">🤚 ひだりききに する</button>
         <button data-open="about">ℹ️ このアプリについて</button>
       </div>
     </header>
@@ -47,7 +48,7 @@
       <button class="big green" id="undoBtn" disabled>↩︎ 1かく もどす</button>
       <button class="big blue" id="searchBtn" disabled>🔍 しらべる</button>
     </div>
-    <p class="message" id="message">マスの なかに かんじを 1もじ かいてね</p>
+    <p class="message" id="message" role="status">マスの なかに かんじを 1もじ かいてね</p>
   </section>
 
   <!-- 右：結果 -->
@@ -63,7 +64,7 @@
 <!-- ダイアログ -->
 <dialog id="dlgSearch" class="sheet">
   <div class="sheet-head"><h2>かんじを さがす</h2><button class="close" data-close>とじる</button></div>
-  <input id="readingInput" class="search-input" type="search" placeholder="よみで さがす（れい：やま、さん）" autocomplete="off">
+  <input id="readingInput" class="search-input" type="search" placeholder="よみか かんじで さがす（れい：やま、山）" aria-label="よみか かんじで さがす" autocomplete="off">
   <div class="tabs" id="gradeTabs"></div>
   <p class="sub" id="searchInfo"></p>
   <div class="kgrid" id="searchGrid"></div>
@@ -100,7 +101,7 @@
     <button class="close" data-close>とじる</button>
   </div>
   <p class="prompt" id="practicePrompt" hidden></p>
-  <p class="feedback" id="practiceFeedback">&nbsp;</p>
+  <p class="feedback" id="practiceFeedback" role="status">&nbsp;</p>
   <div class="pad practice-pad" id="practicePad">
     <svg class="grid" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
       <line x1="50" y1="0" x2="50" y2="100"/><line x1="0" y1="50" x2="100" y2="50"/>
@@ -139,13 +140,17 @@
       <li>かきじゅん データ：<a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a>（© Ulrich Apel, CC BY-SA 3.0）をもとに作成</li>
       <li>よみの しょうごう：KANJIDIC2（© EDRDG, CC BY-SA 4.0）</li>
       <li>とくべつな よみ：常用漢字表の 付表 など</li>
+      <li>ことば（よみ版）：<a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" target="_blank" rel="noopener">JMdict</a>（© EDRDG, CC BY-SA 4.0）から よく使う語を えらんだもの</li>
       <li>いみ・れいぶん・四字じゅくご・ことわざ の せつめいは したがきです。まちがいを みつけたら おしえてください。</li>
     </ul>
   </div>
 </dialog>
 
+<script src="profiles.js"></script>
 <script src="handwriting.js"></script>
+<script src="helpers.js"></script>
 <script src="common.js"></script>
+<script src="more.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

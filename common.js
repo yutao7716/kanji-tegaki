@@ -26,7 +26,7 @@ const Review = {
     d.setDate(d.getDate() + plus);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   },
-  all() { return Store.get('review').filter((r) => S.dict[r.k] && S.raw[r.k]); },
+  all() { return Store.get('review').filter((r) => S.dict[r.k]); },
   due() { const t = this.day(); return this.all().filter((r) => r.due <= t); },
   // テスト 1もんの けっかを 入れる。もどり値：add=入れた / next=つぎの日へ / done=そつぎょう / ''=かんけいなし
   record(k, ok) {
@@ -159,7 +159,7 @@ function setupCommon() {
   $('#reviewBody').onclick = (ev) => {
     const b = ev.target.closest('button');
     if (!b) return;
-    if (b.id === 'reviewStart') { $('#dlgReview').close(); Review.start(); } else if (b.dataset.k) openPractice(b.dataset.k, 'trace');
+    if (b.id === 'reviewStart') withStrokes(() => { $('#dlgReview').close(); Review.start(); }); else if (b.dataset.k) withStrokes(() => openPractice(b.dataset.k, 'trace'));
   };
   $('#reportKinds').onclick = (ev) => { const b = ev.target.closest('button'); if (b) { R.kind = b.dataset.kind; updateReport(); } };
   $('#reportMemo').oninput = updateReport;
