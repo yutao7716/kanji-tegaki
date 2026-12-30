@@ -226,7 +226,8 @@ function onCardClick(ev) {
 /* ---------------- ダイアログ共通 ---------------- */
 function openDialog(id) { const d = $(id); if (!d.open) d.showModal(); return d; }
 document.addEventListener('click', (ev) => {
-  if (ev.target.matches('[data-close]')) ev.target.closest('dialog').close();
+  const close = ev.target.closest('[data-close]');   // ふりがな（ルビ）の 上を 押しても とじる
+  if (close) close.closest('dialog').close();
 });
 
 /* ---------------- 四字熟語・ことわざ ---------------- */
